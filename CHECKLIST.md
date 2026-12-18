@@ -7,7 +7,7 @@
 - [x] Username validation, recovery-code primitives + tests
 - [x] Founder bootstrap script (env-only; not yet run)
 - [ ] Web app (Next.js), design system, pages
-- [ ] Auth endpoints (signup/login/verify/2FA/reset) + Resend emails (needs lootera.shop DNS verified)
+- [ ] Auth endpoints (signup/login/verify/2FA/reset) + Resend emails (lootera.shop added to Resend, awaiting DNS records)
 - [ ] Seller application/approval, listings CRUD, inventory
 - [ ] Stripe Connect onboarding, checkout, webhooks, refunds, payouts
 - [ ] Chat, notifications, support tickets
