@@ -1,0 +1,17 @@
+# Lootera build checklist (only items actually implemented AND verified)
+- [x] Neon project created; migrations 0001, 0002 applied
+- [x] Identity schema, sessions, recovery codes, audit log (append-only)
+- [x] Marketplace schema: listings, orders, payments, ledger (append-only), reviews, disputes, messages
+- [x] Fee math (20% customer surcharge, seller keeps full price) + tests
+- [x] Order state machine + tests
+- [x] Username validation, recovery-code primitives + tests
+- [x] Founder bootstrap script (env-only; not yet run)
+- [ ] Web app (Next.js), design system, pages
+- [ ] Auth endpoints (signup/login/verify/2FA/reset) + Resend emails (needs lootera.shop DNS verified)
+- [ ] Seller application/approval, listings CRUD, inventory
+- [ ] Stripe Connect onboarding, checkout, webhooks, refunds, payouts
+- [ ] Chat, notifications, support tickets
+- [ ] DeepSeek AI service + knowledge base + permissions
+- [ ] Admin/founder dashboards
+- [ ] Supabase backup/replication + failover docs
+- [ ] Deployment, domain, smoke tests
