@@ -23,9 +23,9 @@ Ticked means built and tested on a local database. "Browser" means it was also u
 
 ## Not verified or not done
 - [ ] A real Stripe payment, refund and payout in test mode
-- [ ] A real email through Resend (domain needs its DNS records)
+- [x] A real email through Resend
 - [ ] A real answer from DeepSeek
-- [ ] Founder account on the live database
+- [x] Founder account on the live database
 - [ ] Supabase backup project and a scheduled backup
 - [x] Cloudflare deployment, domain and scheduled jobs
 - [ ] Stripe approval for the product categories
