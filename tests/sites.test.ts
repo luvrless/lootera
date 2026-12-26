@@ -1,5 +1,14 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const load = async (url: string) => { vi.resetModules(); vi.stubEnv("PUBLIC_SITE_URL", url); return import("../src/lib/sites"); };
+const at = (t: string) => vi.useFakeTimers({ now: new Date(t), toFake: ["Date"] });
+beforeEach(() => { at("2027-01-05T00:00:00Z"); }); afterEach(() => { vi.useRealTimers(); });
+it("keeps links on the main domain until every network knows the subdomains", async () => {
+  at("2026-12-27T00:00:00Z"); const { href, route, SITES } = await load("https://lootera.shop"), M = "lootera.shop";
+  expect(href("/docs/fees?a=1")).toBe("https://lootera.shop/docs/fees?a=1"); expect(href("/legal/terms")).toBe("https://lootera.shop/legal/terms"); expect(href("/how-it-works")).toBe("https://lootera.shop/docs/how-it-works");
+  for (const s of Object.values(SITES)) expect(route(M, s.base)).toEqual({ kind: "pass" });
+  expect(route(M, "/how-it-works")).toEqual({ kind: "redirect", url: "https://lootera.shop/docs/how-it-works" }); expect(route(`terms.${M}`, "/")).toEqual({ kind: "rewrite", path: "/legal/terms" });
+  at("2026-12-28T21:00:01Z"); expect(href("/sell")).toBe("https://sell.lootera.shop/"); expect(route(M, "/sell")).toEqual({ kind: "redirect", url: "https://sell.lootera.shop/" });
+});
 it("gives official pages their own subdomain and keeps the shop on the main one", async () => {
   const { href, absolute } = await load("https://lootera.shop");
   expect(href("/docs")).toBe("https://docs.lootera.shop/"); expect(href("/docs/fees")).toBe("https://docs.lootera.shop/fees"); expect(href("/how-it-works")).toBe("https://docs.lootera.shop/how-it-works");

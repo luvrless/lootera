@@ -3,6 +3,10 @@ export const SITE_URL = (process.env.PUBLIC_SITE_URL || process.env.SITE_URL || 
 const root = new URL(SITE_URL);
 /** Off for bare localhost and IP addresses, which cannot have subdomains. */
 export const SUBDOMAINS = root.hostname.includes(".") && !/^[\d.]+$/.test(root.hostname);
+/** The domain changed nameservers on 26 December 2026, and some networks remember the old ones, which do not know the subdomains. Until this moment
+ *  links stay on the main domain, where every page also works. The subdomains themselves already answer. Delete this once it has passed. */
+export const SUBDOMAINS_SINCE = Date.parse("2026-12-28T21:00:00Z");
+const linked = () => SUBDOMAINS && (root.hostname !== "lootera.shop" || Date.now() >= SUBDOMAINS_SINCE);
 export const ROOT_HOST = root.host;
 export const COOKIE_DOMAIN = root.hostname;
 export const LEGAL_SITES = ["terms", "privacy", "cookies", "refunds", "disputes", "buyer-protection", "seller-agreement", "seller-rules", "prohibited-products", "about"];
@@ -24,6 +28,7 @@ export function ownerOf(pathname: string): { sub: string; path: string } | null 
 export function href(to: string): string {
   if (!SUBDOMAINS || !to.startsWith("/") || to.startsWith("//") || to.startsWith("/api/")) return to;
   const [p, rest] = split(to), o = ownerOf(p);
+  if (o && !linked()) return `${origin()}${p === ALIAS ? "/docs/how-it-works" : p}${rest}`;
   return o ? `${origin(o.sub)}${o.path}${rest}` : `${origin()}${p}${rest}`;
 }
 /** Same, but always absolute. For emails and link previews. */
@@ -32,7 +37,7 @@ export type Route = { kind: "pass" } | { kind: "rewrite"; path: string } | { kin
 /** What the server does with a request for `pathname` on `host`. */
 export function route(host: string, pathname: string, search = ""): Route {
   if (!SUBDOMAINS) return { kind: "pass" };
-  if (host === ROOT_HOST) return ownerOf(pathname) ? { kind: "redirect", url: href(pathname + search) } : { kind: "pass" };
+  if (host === ROOT_HOST) return ownerOf(pathname) && (linked() || pathname === ALIAS) ? { kind: "redirect", url: href(pathname + search) } : { kind: "pass" };
   if (COOKIE_DOMAIN.endsWith(".localhost") && /^(localhost|127\.0\.0\.1):/.test(host)) return { kind: "redirect", url: href(pathname + search) };
   if (host === `www.${ROOT_HOST}`) return { kind: "redirect", url: href(pathname + search) };
   if (!host.endsWith(`.${ROOT_HOST}`)) return { kind: "pass" };
