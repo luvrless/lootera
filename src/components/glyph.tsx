@@ -1,25 +1,24 @@
-/** Drawn marks for categories. Our own shapes, so no publisher artwork is used. */
-const P: Record<string, React.ReactNode> = {
-  tilt: <g transform="rotate(14 32 32)"><rect x="10" y="10" width="44" height="44" rx="3" /><rect x="26" y="26" width="12" height="12" fill="var(--g)" /></g>,
-  chevron: <><path d="M32 6 56 22v12L32 20 8 34V22z" /><path d="M32 28 56 44v12L32 42 8 56V44z" opacity=".55" /></>,
-  blocks: <><path d="M8 8h22v22H8z" /><path d="M34 34h22v22H34z" /><path d="M34 8h22v22H34z" opacity=".45" /><path d="M8 34h22v22H8z" opacity=".7" /></>,
-  shard: <><path d="M6 10h14l24 44H30z" /><path d="M58 10v24l-9 10-9-17z" opacity=".6" /></>,
-  rings: <><circle cx="40" cy="24" r="18" /><circle cx="40" cy="24" r="8" fill="var(--g)" /><path d="M4 40l24-8 6 12-22 12z" opacity=".6" /></>,
-  road: <><path d="M20 6h24l16 52H4z" opacity=".5" /><path d="M29 10h6v10h-6zM28 27h8v11h-8zM27 45h10v13H27z" /></>,
-  rune: <><path d="M32 4 58 32 32 60 6 32z" opacity=".5" /><path d="M32 16 46 32 32 48 18 32z" /></>,
-  wave: <><path d="M10 14c12-8 32-8 44 0 6 12 6 24 2 36-8-2-12-6-14-10H22c-2 4-6 8-14 10-4-12-4-24 2-36z" /><circle cx="24" cy="29" r="5" fill="var(--g)" /><circle cx="40" cy="29" r="5" fill="var(--g)" /></>,
-  card: <><rect x="4" y="14" width="56" height="36" rx="5" /><path d="M4 23h56v7H4zM12 38h16v5H12z" fill="var(--g)" /></>,
-  loop: <><path d="M32 6a26 26 0 1 0 26 26H46a14 14 0 1 1-14-14z" /><path d="M34 2 54 12 34 24z" opacity=".65" /></>,
-  key: <><circle cx="21" cy="32" r="16" /><circle cx="21" cy="32" r="6" fill="var(--g)" /><path d="M36 27h24v10h-6v8h-8v-8H36z" opacity=".7" /></>,
-  spark: <><path d="M32 4c3 18 10 25 28 28-18 3-25 10-28 28C29 42 22 35 4 32c18-3 25-10 28-28z" /></>,
-  cube: <><path d="M32 6 56 19 32 32 8 19z" /><path d="M8 23l22 12v23L8 46z" opacity=".7" /><path d="M56 23 34 35v23l22-12z" opacity=".45" /></>,
-};
-export const GLYPHS = Object.keys(P);
+import { Blocks, CreditCard, Gamepad2, Gem, Gift, Headset, KeyRound, Music, Package, Repeat, Sparkles, Swords, Trophy, type LucideIcon } from "lucide-react";
+import { BRANDS } from "./brands";
+/** Everyday categories use Lucide icons; games and apps use their own logo. */
+const ICONS: Record<string, LucideIcon> = { gift: Gift, card: CreditCard, repeat: Repeat, key: KeyRound, headset: Headset, gamepad: Gamepad2, package: Package, gem: Gem, swords: Swords, trophy: Trophy, blocks: Blocks, music: Music, sparkles: Sparkles };
+// The grass block, drawn on a grid of pixels like the original. [x, y, width, height, color] on each face of the cube.
+type Px = [number, number, number, number, string];
+const TOP: Px[] = [[0, 0, 8, 8, "#6fae3c"], [1, 1, 2, 1, "#82c44a"], [5, 0, 2, 1, "#5d9730"], [3, 3, 2, 2, "#82c44a"], [0, 5, 1, 2, "#5d9730"], [6, 5, 1, 2, "#82c44a"], [2, 6, 2, 1, "#5d9730"], [7, 2, 1, 2, "#5d9730"]];
+const SIDE: Px[] = [[0, 0, 8, 8, "#86603f"], [1, 4, 2, 1, "#6d4c30"], [5, 3, 1, 2, "#9a7350"], [3, 6, 2, 1, "#6d4c30"], [6, 6, 1, 1, "#9a7350"], [0, 6, 1, 1, "#9a7350"], [0, 0, 8, 2, "#6fae3c"], [1, 2, 1, 1, "#6fae3c"], [4, 2, 2, 1, "#6fae3c"], [7, 2, 1, 2, "#6fae3c"], [2, 0, 2, 1, "#82c44a"]];
+const Face = ({ m, px, shade = 0 }: { m: string; px: Px[]; shade?: number }) => <g transform={m} shapeRendering="crispEdges">{px.map(([x, y, w, h, c], i) => <rect key={i} x={x} y={y} width={w + 0.04} height={h + 0.04} fill={c} />)}{shade > 0 && <rect width="8" height="8" fill="#000" opacity={shade} />}</g>;
+const GrassBlock = ({ className }: { className?: string }) => <svg viewBox="0 0 24 24" aria-hidden className={className}><Face m="matrix(1.25 .625 -1.25 .625 12 1.5)" px={TOP} /><Face m="matrix(1.25 .625 0 1.4 2 6.5)" px={SIDE} shade={0.12} /><Face m="matrix(1.25 -.625 0 1.4 12 11.5)" px={SIDE} shade={0.32} /></svg>;
+export const GLYPHS = [...Object.keys(BRANDS), "minecraft", ...Object.keys(ICONS)];
 export function Glyph({ name, className }: { name: string; className?: string }) {
-  return <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden className={className} style={{ "--g": "oklch(0.31 0.065 var(--h))" } as React.CSSProperties}>{P[name] ?? P.cube}</svg>;
+  if (name === "minecraft") return <GrassBlock className={className} />;
+  const b = BRANDS[name]; if (b) return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}><path d={b.d} /></svg>;
+  const I = ICONS[name] ?? Gamepad2; return <I aria-hidden strokeWidth={1.6} className={className} />;
 }
+/** Brand color for a game, otherwise the category's own hue. */
+export function tileStyle(hue: number, glyph: string) { const b = name(glyph); return { "--h": hue, ...(b ? { "--tb": b.bg, "--tc": b.fg } : {}) } as React.CSSProperties; }
+const name = (g: string) => (g === "minecraft" ? { bg: "#24381a", fg: "#ffffff" } : BRANDS[g]);
 export function Tile({ hue, glyph, className = "", size = "w-1/2" }: { hue: number; glyph: string; className?: string; size?: string }) {
-  return <div className={`tile tile-hover grid place-items-center overflow-hidden ${className}`} style={{ "--h": hue } as React.CSSProperties}><Glyph name={glyph} className={`glyph ${size}`} /></div>;
+  return <div className={`tile tile-hover grid place-items-center overflow-hidden ${className}`} style={tileStyle(hue, glyph)}><Glyph name={glyph} className={`glyph h-auto ${size}`} /></div>;
 }
 export function Logo({ className = "" }: { className?: string }) {
   return <span className={`inline-flex items-center gap-2.5 text-lg font-bold tracking-tight ${className}`}><svg viewBox="0 0 32 32" className="size-7" aria-hidden><rect width="32" height="32" rx="8" fill="#8fcaf0" /><path d="M9 7h5v13h9v5H9zM18 7h5v5h-5z" fill="#0b1a25" /></svg>Lootera</span>;

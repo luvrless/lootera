@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   serverExternalPackages: ["argon2", "sharp", "pg"],
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {

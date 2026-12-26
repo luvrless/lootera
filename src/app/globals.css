@@ -42,7 +42,8 @@
   .tbl td { @apply border-b border-line px-4 py-3 align-middle; }
   .tbl tbody tr:last-child td { border-bottom: 0; }
   .tbl tbody tr { @apply transition-colors hover:bg-raised/50; }
-  .num { font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: lining-nums; }
+  .tbl .num, .tbl.num { font-variant-numeric: tabular-nums lining-nums; }
   .prose-lt { @apply text-soft; }
   .prose-lt h2 { @apply mt-9 mb-2 text-xl font-semibold text-ink; }
   .prose-lt p, .prose-lt ul, .prose-lt ol { @apply my-3; }
@@ -50,11 +51,11 @@
   .prose-lt code { @apply rounded bg-raised px-1.5 py-0.5 text-[13px]; } .prose-lt pre { @apply my-3 overflow-x-auto rounded-ctl bg-bg p-3; } .prose-lt strong { @apply font-semibold text-ink; }
   .prose-lt table { @apply my-3 w-full text-sm; } .prose-lt th, .prose-lt td { @apply border-b border-line px-2 py-1.5 text-left; }
 }
-.tile { background: oklch(0.31 0.065 var(--h)); color: oklch(0.79 0.105 var(--h)); }
+.tile { background: var(--tb, oklch(0.31 0.065 var(--h))); color: var(--tc, oklch(0.79 0.105 var(--h))); }
 .tile-hover { transition: background-color 180ms ease; }
-.group:hover .tile-hover, .tile-hover:hover { background: oklch(0.37 0.08 var(--h)); }
+.group:hover .tile-hover, .tile-hover:hover { background: color-mix(in oklab, var(--tb, oklch(0.31 0.065 var(--h))) 88%, white); }
 .tile .glyph { transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.group:hover .glyph { transform: scale(1.06) rotate(-2deg); }
+.group:hover .glyph { transform: scale(1.06); }
 .skeleton { background: var(--color-raised); animation: pulse 1.4s ease-in-out infinite; border-radius: 8px; }
 @keyframes pulse { 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

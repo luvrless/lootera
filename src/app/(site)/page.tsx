@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, MessageSquareText, ShieldCheck, Wallet } from "lucide-react";
-import { Glyph, Tile } from "@/components/glyph";
+import { Glyph, Tile, tileStyle } from "@/components/glyph";
 import { SearchBox } from "@/components/search-box";
 import { Avatar, Grid, SellerName, Stars } from "@/components/ui";
 import { games, search } from "@/server/catalog";
@@ -16,7 +16,7 @@ export default async function Home() {
       <div><h1 className="text-[40px] leading-[1.06] font-bold tracking-[-0.03em] sm:text-6xl">Trade game goods without the gamble</h1><p className="mt-5 max-w-[48ch] text-lg text-soft">Items, keys, currency and services from reviewed sellers. We hold your payment until you say it arrived.</p>
         <div className="mt-8 max-w-xl"><SearchBox large /></div>
         <p className="mt-4 text-sm text-faint">Jump to {g.slice(0, 4).map((c, i) => <span key={c.slug}>{i > 0 && ", "}<Link className="text-soft underline decoration-line-strong underline-offset-4 hover:text-ink" href={`/c/${c.slug}`}>{c.name}</Link></span>)}</p></div>
-      <div className="grid grid-cols-6 gap-2.5 sm:gap-3">{g.slice(0, 5).map((c, i) => <Link key={c.slug} href={`/c/${c.slug}`} className={`tile tile-hover group relative overflow-hidden rounded-card ${i < 2 ? "col-span-3 aspect-[5/4]" : "col-span-2 aspect-square"}`} style={{ "--h": c.hue } as React.CSSProperties}><Glyph name={c.glyph} className="glyph absolute -right-[12%] -bottom-[14%] w-[74%]" /><span className="relative block p-3 text-sm font-semibold text-ink sm:p-4 sm:text-base">{c.name}</span></Link>)}</div>
+      <div className="grid grid-cols-6 gap-2.5 sm:gap-3">{g.slice(0, 5).map((c, i) => <Link key={c.slug} href={`/c/${c.slug}`} className={`tile tile-hover group relative overflow-hidden rounded-card ${i < 2 ? "col-span-3 aspect-[5/4]" : "col-span-2 aspect-square"}`} style={tileStyle(c.hue, c.glyph)}><Glyph name={c.glyph} className={`glyph absolute right-[9%] bottom-[9%] h-auto ${i < 2 ? "w-[40%]" : "w-[44%]"}`} /><span className="relative block p-3 text-sm font-semibold text-ink sm:p-4 sm:text-base">{c.name}</span></Link>)}</div>
     </section>
     <section className="border-y border-line bg-surface"><div className="wrap grid gap-8 py-10 md:grid-cols-3">{[[Wallet, "Paid, but held", "Your money does not reach the seller when you check out. It waits until the order is settled."], [MessageSquareText, "Talk on the order", "Every purchase opens a private chat with the seller, tied to what you bought."], [ShieldCheck, "Confirm or contest", "Check what arrived, then release the payment. If something is wrong, staff step in."]].map(([I, t, d]) => { const Icon = I as typeof Wallet; return <div key={t as string} className="flex gap-4"><Icon className="mt-0.5 size-6 shrink-0 text-accent" aria-hidden /><div><h2 className="font-semibold tracking-normal">{t as string}</h2><p className="mt-1 text-sm text-soft">{d as string}</p></div></div>; })}</div></section>
     <div className="wrap space-y-16 pt-14">
