@@ -48,6 +48,7 @@ export async function sellerAdmin(by: Staff, id: string, status: "approved" | "s
 /* Catalogue -------------------------------------------------------------------------- */
 export async function moderateListing(by: Staff, id: string, action: string, reason: string) {
   const sql: Record<string, string> = { remove: `status='removed'`, hide: `status='paused'`, feature: `featured=true`, unfeature: `featured=false`, clear: `flagged_reason=NULL` }; if (!sql[action]) throw new UserError("Unknown action."); if (["remove", "hide"].includes(action) && reason.length < 5) throw new UserError("Write a reason. The seller will see it.");
+  if (await one(`SELECT 1 FROM listings WHERE id=$1 AND seller_id=$2`, [id, by.id])) throw new UserError("This is your own listing, so someone else must moderate it.");
   const l = await one<{ seller_id: string; title: string }>(`UPDATE listings SET ${sql[action]}, updated_at=now() WHERE id=$1 AND status<>'removed' RETURNING seller_id, title`, [id]); if (!l) throw new UserError("Listing not found."); await audit(by, `listing.${action}`, ["listing", id], { reason });
   if (["remove", "hide"].includes(action)) await notify(l.seller_id, "account", action === "remove" ? "Listing removed" : "Listing hidden", `${l.title}: ${reason}`, "/sell/listings", { template: "listing_moderated", content: { subject: `Your listing was ${action === "remove" ? "removed" : "hidden"}`, heading: action === "remove" ? "Listing removed" : "Listing hidden", intro: l.title, quote: reason, button: { label: "Seller rules", href: "/legal/seller-rules" } } });
 }
