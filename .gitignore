@@ -6,3 +6,10 @@ node_modules
 dist
 coverage
 *.log
+
+.pgdata
+.pgtest
+.outbox
+next-env.d.ts
+*.tsbuildinfo
+.vercel

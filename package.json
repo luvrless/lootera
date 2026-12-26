@@ -2,11 +2,52 @@
   "name": "lootera",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "db:local": "tsx scripts/local-db.ts",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed-demo": "tsx scripts/seed-demo.ts",
+    "db:backup": "tsx scripts/backup-sync.ts",
     "bootstrap:founder": "tsx scripts/bootstrap-founder.ts"
   },
-  "dependencies": { "argon2": "^0.41.1", "pg": "^8.13.0" },
-  "devDependencies": { "@types/node": "^22.0.0", "@types/pg": "^8.11.0", "tsx": "^4.19.0", "typescript": "^5.6.0", "vitest": "^2.1.0" }
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "argon2": "^0.45.3",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.4.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^17.12.0-beta.19",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@embedded-postgres/windows-x64@17.12.0-beta.19": true,
+    "esbuild@0.28.2": true,
+    "argon2@0.45.3": true,
+    "sharp@0.35.6": true
+  }
 }

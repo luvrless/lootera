@@ -1,4 +1,4 @@
-// Order lifecycle state machine. Illegal transitions throw; every transition must be audited by the caller.
+// Order lifecycle state machine. Illegal transitions throw; every transition is written to order_events.
 export type OrderStatus = "pending_payment"|"paid"|"delivered"|"completed"|"disputed"|"refunded"|"cancelled";
 const T: Record<OrderStatus, OrderStatus[]> = {
   pending_payment: ["paid","cancelled"],
