@@ -21,10 +21,10 @@ export async function Header({ search = true }: { search?: boolean }) {
         <nav aria-label="Main" className="hidden items-center lg:flex">{NAV.map(([h, l]) => <Link key={h} href={h} className="rounded-ctl px-3 py-2 text-sm font-medium text-soft transition-colors hover:text-ink">{l}</Link>)}</nav>
         <div className="hidden max-w-md flex-1 md:block">{search && <SearchBox />}</div>
         <div className="ml-auto flex items-center gap-1">
-          <Link href="/cart" aria-label={`Cart, ${c?.cart ?? 0} items`} className="btn btn-ghost relative w-10 px-0"><ShoppingCart className="size-5" /><Count n={c?.cart ?? 0} /></Link>
-          {u ? <><Link href="/account/notifications" aria-label={`Notifications, ${c!.unread} unread`} className="btn btn-ghost relative w-10 px-0"><Bell className="size-5" /><Count n={c!.unread} /></Link><UserMenu u={u} /></>
+          <Link href="/cart" aria-label={`Cart, ${c?.cart ?? 0} items`} className="btn btn-icon relative"><ShoppingCart className="size-5" /><Count n={c?.cart ?? 0} /></Link>
+          {u ? <><Link href="/account/notifications" aria-label={`Notifications, ${c!.unread} unread`} className="btn btn-icon relative"><Bell className="size-5" /><Count n={c!.unread} /></Link><UserMenu u={u} /></>
             : <><Link href="/login" className="btn btn-ghost hidden sm:inline-flex">Sign in</Link><Link href="/signup" className="btn btn-primary">Sign up</Link></>}
-          <Menu label="Open menu" className="lg:hidden" panel="right-0 w-56" summary={<span className="btn btn-ghost w-10 px-0"><Burger className="size-5" /></span>}>{NAV.map(([h, l]) => <MenuLink key={h} href={h}>{l}</MenuLink>)}{!u && <MenuLink href="/login">Sign in</MenuLink>}</Menu>
+          <Menu label="Open menu" className="lg:hidden" panel="right-0 w-56" summary={<span className="btn btn-icon"><Burger className="size-5" /></span>}>{NAV.map(([h, l]) => <MenuLink key={h} href={h}>{l}</MenuLink>)}{!u && <MenuLink href="/login">Sign in</MenuLink>}</Menu>
         </div>
       </div>
       {search && <div className="wrap pb-3 md:hidden"><SearchBox /></div>}

@@ -17,7 +17,7 @@ export const addToCart = async (_: Result, f: FormData) => run(async () => {
   if (has + n > l.stock) throw new UserError(l.stock ? `Only ${l.stock} available${has ? `, and ${has} already in your cart` : ""}.` : "This is sold out.");
   if ((await one<{ n: number }>(`SELECT count(*) n FROM cart_items WHERE user_id=$1`, [u.id]))!.n >= 30) throw new UserError("Your cart is full. Check out first.");
   await q(`INSERT INTO cart_items (user_id,listing_id,quantity) VALUES ($1,$2,$3) ON CONFLICT (user_id,listing_id) DO UPDATE SET quantity=cart_items.quantity+$3`, [u.id, id, n]);
-  if (str(f, "go") === "now") redirect("/cart"); revalidatePath("/", "layout"); return "Added to your cart.";
+  if (str(f, "go") !== "cart") redirect("/cart"); revalidatePath("/", "layout"); return "Added to your cart.";
 });
 export const setQuantity = async (_: Result, f: FormData) => run(async () => {
   const u = await actor(), id = uuid(f, "listing"), n = Number(str(f, "quantity"));
