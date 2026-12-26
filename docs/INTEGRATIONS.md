@@ -21,3 +21,11 @@ Delivery emails link to the order page. They never contain the delivered code it
 ## DeepSeek
 
 Set `DEEPSEEK_API_KEY`. The key stays on the server. Tools run with the member's own permissions, and the assistant cannot refund, pay out, delete accounts or decide disputes. Change the model in Admin, Settings.
+
+## Direct payments (used while Stripe is not connected)
+
+- Active when Stripe is not set up and Admin, Settings, "Buyers can pay sellers directly" is on. It ends by itself once both Stripe secrets are set.
+- Sellers add a PayPal, Revolut or Wise payment name under Payouts. It is stored encrypted. Bank accounts and real names are never collected.
+- The buyer pays through the checkout window. `/api/pay/<order>/<method>` checks that the visitor is the buyer of that unpaid order, then redirects, so the payment name is not in any page.
+- The buyer marks the order as paid, the seller confirms the money arrived, and only then is anything delivered.
+- Lootera takes no fee, holds no money and cannot refund these orders. They create no ledger entries, transfers or Stripe refunds.

@@ -121,10 +121,10 @@ export async function sellerOverview(id: string, days: number) {
   const [k, sales, orders, top] = await Promise.all([
     one<Record<"earned" | "waiting" | "cleared" | "sent" | "todo" | "disputes" | "views" | "sold", number>>(`SELECT
       COALESCE(sum(seller_earnings_cents-seller_refunded_cents) FILTER (WHERE status='completed' AND completed_at > now()-make_interval(days=>$2)),0)::int earned,
-      COALESCE(sum(seller_earnings_cents) FILTER (WHERE status IN ('paid','delivered','disputed')),0)::int waiting,
+      COALESCE(sum(seller_earnings_cents) FILTER (WHERE pay_via='stripe' AND status IN ('paid','delivered','disputed')),0)::int waiting,
       COALESCE(sum(seller_earnings_cents-seller_refunded_cents) FILTER (WHERE release_state IN ('eligible','transferring','failed','held') AND status='completed'),0)::int cleared,
       COALESCE(sum(seller_earnings_cents-seller_refunded_cents) FILTER (WHERE release_state='transferred'),0)::int sent,
-      (count(*) FILTER (WHERE status='paid'))::int todo, (count(*) FILTER (WHERE status='disputed'))::int disputes, (count(*) FILTER (WHERE paid_at > now()-make_interval(days=>$2)))::int sold,
+      (count(*) FILTER (WHERE status='paid' OR (status='pending_payment' AND buyer_paid_at IS NOT NULL)))::int todo, (count(*) FILTER (WHERE status='disputed'))::int disputes, (count(*) FILTER (WHERE paid_at > now()-make_interval(days=>$2)))::int sold,
       (SELECT COALESCE(sum(views),0)::int FROM listings WHERE seller_id=$1) views FROM orders WHERE seller_id=$1`, [id, days]),
     q<Point>(`SELECT to_char(g,'YYYY-MM-DD') d, COALESCE(sum(o.seller_earnings_cents-o.seller_refunded_cents),0)::int v FROM generate_series(current_date-$2::int+1, current_date, '1 day') g LEFT JOIN orders o ON o.seller_id=$1 AND o.status='completed' AND o.completed_at::date=g::date GROUP BY g ORDER BY g`, [id, days]),
     q<Point>(`SELECT to_char(g,'YYYY-MM-DD') d, count(o.id)::int v FROM generate_series(current_date-$2::int+1, current_date, '1 day') g LEFT JOIN orders o ON o.seller_id=$1 AND o.paid_at::date=g::date GROUP BY g ORDER BY g`, [id, days]),

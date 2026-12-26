@@ -10,22 +10,24 @@ import { computeOrderAmounts } from "../lib/money";
 import { assertTransition, type OrderStatus } from "../lib/orderState";
 import { money, minutesLabel } from "../lib/format";
 import { postSystem, runBot } from "./chat";
+import { cancelDirect, canEscalate, expireDirect, resolveDirect } from "./direct";
 
 export type Order = {
   id: string; number: number; buyer_id: string; seller_id: string; listing_id: string; checkout_id: string; quantity: number; listing_cents: number; surcharge_cents: number; total_cents: number;
   seller_earnings_cents: number; currency: string; status: OrderStatus; snapshot: { title: string; delivery: string; delivery_minutes: number; category?: string; game?: string; image?: string | null; description?: string; instructions?: string };
   delivered_at: Date | null; confirm_by: Date | null; completed_at: Date | null; created_at: Date; paid_at: Date | null; deliver_by: Date | null; refunded_cents: number; seller_refunded_cents: number;
   release_state: string; delivery_enc: string | null; stripe_transfer_id: string | null; release_error: string | null;
+  pay_via: "stripe" | "direct"; pay_to_enc: string | null; pay_by: Date | null; buyer_paid_at: Date | null; buyer_paid_with: string | null; pay_rejected_at: Date | null;
 };
 const site = () => process.env.SITE_URL ?? "http://localhost:3000";
 
-async function move(c: Tx, o: Order, to: OrderStatus, actorId: string | null, note?: string) {
+export async function move(c: Tx, o: Order, to: OrderStatus, actorId: string | null, note?: string) {
   assertTransition(o.status, to);
   await q(`UPDATE orders SET status=$2 WHERE id=$1`, [o.id, to], c);
   await q(`INSERT INTO order_events (order_id, from_status, to_status, actor_id, note) VALUES ($1,$2,$3,$4,$5)`, [o.id, o.status, to, actorId, note ?? null], c);
   o.status = to;
 }
-const lockOrder = async (c: Tx, id: string) => {
+export const lockOrder = async (c: Tx, id: string) => {
   const o = await one<Order>(`SELECT * FROM orders WHERE id=$1 FOR UPDATE`, [id], c);
   if (!o) throw new UserError("Order not found.");
   return o;
@@ -33,19 +35,25 @@ const lockOrder = async (c: Tx, id: string) => {
 const ledger = (c: Tx, o: { id: string; currency: string }, account: string, owner: string | null, amount: number, ref: string) =>
   amount === 0 ? Promise.resolve([]) : q(`INSERT INTO ledger_entries (order_id, account, owner_id, amount_cents, currency, ref) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, [o.id, account, owner, amount, o.currency, ref], c);
 
+/** Puts reserved stock back on sale. */
+export async function restock(c: Tx, o: Order, sold: boolean) {
+  await q(`UPDATE stock_items SET order_id=NULL WHERE order_id=$1 AND delivered_at IS NULL`, [o.id], c);
+  await q(`UPDATE listings SET stock = stock + $2, sold_count = GREATEST(0, sold_count - $3) WHERE id=$1`, [o.listing_id, o.quantity, sold ? o.quantity : 0], c);
+}
+
 /* Checkout ------------------------------------------------------------------ */
 /** Reserves stock and creates one order per cart line, all or nothing. Prices come from the database only. */
-export async function reserveCheckout(buyerId: string, idempotencyKey: string) {
+export async function reserveCheckout(buyerId: string, idempotencyKey: string, direct?: { hours: number }) {
   const s = await settings();
   if (s.maintenance_mode) throw new UserError("Checkout is paused for maintenance. Your cart is saved.");
   return tx(async (c) => {
     // Serialises double submits from the same buyer.
     await q(`SELECT id FROM users WHERE id=$1 FOR UPDATE`, [buyerId], c);
     const prior = await one<{ id: string; status: string }>(`SELECT id, status FROM checkouts WHERE buyer_id=$1 AND idempotency_key=$2`, [buyerId, idempotencyKey], c);
-    if (prior) { if (prior.status === "open") return prior.id; throw new UserError("That checkout has already finished. Refresh your cart."); }
-    const lines = await q<{ quantity: number; id: string; seller_id: string; title: string; description: string; instructions: string; price_cents: number; currency: string; stock: number; status: string; delivery: string; delivery_minutes: number; seller_ok: boolean; category: string; game: string | null; image: string | null }>(
+    if (prior) { if (prior.status === (direct ? "direct" : "open")) return prior.id; throw new UserError("That checkout has already finished. Refresh your cart."); }
+    const lines = await q<{ quantity: number; id: string; seller_id: string; title: string; description: string; instructions: string; price_cents: number; currency: string; stock: number; status: string; delivery: string; delivery_minutes: number; seller_ok: boolean; pay_methods_enc: string | null; category: string; game: string | null; image: string | null }>(
       `SELECT ci.quantity, l.id, l.seller_id, l.title, l.description, l.instructions, l.price_cents, l.currency, l.stock, l.status, l.delivery, l.delivery_minutes,
-              (sp.status = 'approved' AND u.status = 'active') AS seller_ok, cat.name AS category, g.name AS game,
+              (sp.status = 'approved' AND u.status = 'active') AS seller_ok, sp.pay_methods_enc, cat.name AS category, g.name AS game,
               (SELECT file_id FROM listing_images i WHERE i.listing_id = l.id ORDER BY position LIMIT 1) AS image
          FROM cart_items ci JOIN listings l ON l.id = ci.listing_id JOIN seller_profiles sp ON sp.user_id = l.seller_id JOIN users u ON u.id = l.seller_id
          JOIN categories cat ON cat.id = l.category_id LEFT JOIN categories g ON g.id = cat.parent_id
@@ -55,16 +63,22 @@ export async function reserveCheckout(buyerId: string, idempotencyKey: string) {
       if (l.seller_id === buyerId) throw new UserError(`"${l.title}" is your own listing. Remove it to continue.`);
       if (l.status !== "active" || !l.seller_ok) throw new UserError(`"${l.title}" is no longer available. Remove it to continue.`);
       if (l.stock < l.quantity) throw new UserError(l.stock === 0 ? `"${l.title}" just sold out.` : `Only ${l.stock} left of "${l.title}".`);
+      if (direct && !l.pay_methods_enc) throw new UserError(`The seller of "${l.title}" has not added payment details yet. Remove it to continue.`);
       if (l.currency !== lines[0].currency) throw new UserError("Items in different currencies need separate checkouts.");
     }
-    const priced = lines.map((l) => ({ l, a: computeOrderAmounts(l.price_cents, l.quantity, s.service_surcharge_bps) }));
+    const priced = lines.map((l) => ({ l, a: computeOrderAmounts(l.price_cents, l.quantity, direct ? 0 : s.service_surcharge_bps) }));
     const total = priced.reduce((t, p) => t + p.a.totalCents, 0);
-    if (total < 50) throw new UserError("The smallest card payment is 0.50. Add another item to continue.");
-    const co = (await one<{ id: string }>(`INSERT INTO checkouts (buyer_id, total_cents, currency, idempotency_key, expires_at) VALUES ($1,$2,$3,$4, now() + make_interval(mins => $5)) RETURNING id`, [buyerId, total, lines[0].currency, idempotencyKey, s.checkout_expiry_minutes], c))!;
+    if (!direct && total < 50) throw new UserError("The smallest card payment is 0.50. Add another item to continue.");
+    const co = (await one<{ id: string }>(`INSERT INTO checkouts (buyer_id, total_cents, currency, idempotency_key, expires_at, status) VALUES ($1,$2,$3,$4, now() + make_interval(mins => $5), $6) RETURNING id`, [buyerId, total, lines[0].currency, idempotencyKey, direct ? direct.hours * 60 : s.checkout_expiry_minutes, direct ? "direct" : "open"], c))!;
     for (const { l, a } of priced) {
       const snapshot = { title: l.title, description: l.description, instructions: l.instructions, delivery: l.delivery, delivery_minutes: l.delivery_minutes, category: l.category, game: l.game, image: l.image };
       const o = (await one<{ id: string }>(`INSERT INTO orders (buyer_id, seller_id, listing_id, checkout_id, quantity, listing_cents, surcharge_cents, total_cents, seller_earnings_cents, currency, snapshot, idempotency_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [buyerId, l.seller_id, l.id, co.id, l.quantity, a.listingCents, a.surchargeCents, a.totalCents, a.sellerEarningsCents, l.currency, snapshot, `${co.id}:${l.id}`], c))!;
+      if (direct) {
+        await q(`UPDATE orders SET pay_via='direct', pay_to_enc=$2, pay_by=now() + make_interval(hours => $3) WHERE id=$1`, [o.id, seal(open(l.pay_methods_enc!, `pay:${l.seller_id}`), `payto:${o.id}`), direct.hours], c);
+        await q(`INSERT INTO conversations (order_id, buyer_id, seller_id) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [o.id, buyerId, l.seller_id], c);
+        await q(`DELETE FROM cart_items WHERE user_id=$1 AND listing_id=$2`, [buyerId, l.id], c);
+      }
       await q(`UPDATE listings SET stock = stock - $2 WHERE id=$1`, [l.id, l.quantity], c);
       if (l.delivery === "instant") {
         const got = await q(`UPDATE stock_items SET order_id=$1 WHERE id IN (SELECT id FROM stock_items WHERE listing_id=$2 AND order_id IS NULL ORDER BY created_at, id LIMIT $3 FOR UPDATE SKIP LOCKED) RETURNING id`, [o.id, l.id, l.quantity], c);
@@ -205,11 +219,11 @@ async function recordCosts(intent: string, orders: Order[]) {
 }
 
 /* Delivery and confirmation -------------------------------------------------- */
-async function markDelivered(c: Tx, o: Order, content: string, actorId: string | null, hours: number) {
+export async function markDelivered(c: Tx, o: Order, content: string, actorId: string | null, hours: number) {
   await move(c, o, "delivered", actorId, actorId ? "Delivered by seller" : "Delivered automatically");
   await q(`UPDATE orders SET delivery_enc=$2, delivered_at=now(), confirm_by=now() + make_interval(hours => $3) WHERE id=$1`, [o.id, seal(content, `delivery:${o.id}`), hours], c);
 }
-const deliveredMail = (o: Order) => ({
+export const deliveredMail = (o: Order) => ({
   template: "delivered", dedupe: `delivered:${o.id}`,
   content: { subject: `Order #${o.number} was delivered`, heading: "Your order is ready", intro: `${o.snapshot.title} has been delivered. Open the order to see it, check that everything works, then confirm.`, rows: [["Product", o.snapshot.title], ["Quantity", String(o.quantity)], ["Paid", money(o.total_cents, o.currency)]] as [string, string][], button: { label: "View what you received", href: `/account/orders/${o.number}` }, note: "Codes and account details are only shown on the order page, never by email, so nobody who can read your inbox can take them." },
 });
@@ -241,15 +255,15 @@ export async function confirmOrder(orderId: string, buyerId: string | null) {
   });
   await afterComplete(o);
 }
-async function complete(c: Tx, o: Order, actorId: string | null, note: string) {
+export async function complete(c: Tx, o: Order, actorId: string | null, note: string) {
   await move(c, o, "completed", actorId, note);
-  await q(`UPDATE orders SET completed_at=now(), release_state='eligible' WHERE id=$1`, [o.id], c);
+  await q(`UPDATE orders SET completed_at=now(), release_state=CASE pay_via WHEN 'direct' THEN 'none' ELSE 'eligible' END WHERE id=$1`, [o.id], c);
 }
 async function afterComplete(o: Order) {
-  await notify(o.seller_id, "orders", "Order completed", `${o.snapshot.title}: your earnings are cleared for transfer.`, `/sell/orders/${o.number}`);
+  await notify(o.seller_id, "orders", "Order completed", o.pay_via === "direct" ? `${o.snapshot.title}: the buyer confirmed everything is fine.` : `${o.snapshot.title}: your earnings are cleared for transfer.`, `/sell/orders/${o.number}`);
   await notify(o.buyer_id, "orders", "How was it?", `Leave a review for ${o.snapshot.title}.`, `/account/orders/${o.number}#review`);
   await postSystem(o.id, "Order completed. Thanks for trading on Lootera.");
-  await releaseOrder(o.id).catch((e) => console.error("[release]", e.message));
+  if (o.pay_via === "stripe") await releaseOrder(o.id).catch((e) => console.error("[release]", e.message));
 }
 
 /** Pays the seller their full listing price from the held charge. The claim step stops two workers sending twice. */
@@ -257,7 +271,7 @@ export async function releaseOrder(orderId: string) {
   const delay = (await settings()).release_delay_hours;
   const o = await one<Order & { account: string | null; payouts_enabled: boolean; charge: string | null }>(
     `UPDATE orders o SET release_state='transferring', release_error=NULL FROM seller_profiles sp, checkouts co, users u
-      WHERE o.id=$1 AND sp.user_id=o.seller_id AND u.id=o.seller_id AND co.id=o.checkout_id AND o.status='completed' AND o.release_state IN ('eligible','failed')
+      WHERE o.id=$1 AND o.pay_via='stripe' AND sp.user_id=o.seller_id AND u.id=o.seller_id AND co.id=o.checkout_id AND o.status='completed' AND o.release_state IN ('eligible','failed')
         AND sp.status='approved' AND u.status='active' AND sp.payouts_enabled AND sp.stripe_account_id IS NOT NULL AND o.completed_at <= now() - make_interval(hours => $2)
       RETURNING o.*, sp.stripe_account_id AS account, sp.payouts_enabled, co.stripe_charge_id AS charge`, [orderId, delay]);
   if (!o) return false;
@@ -286,14 +300,15 @@ export async function openDispute(buyerId: string, orderId: string, category: st
   const { o, id } = await tx(async (c) => {
     const o = await lockOrder(c, orderId);
     if (o.buyer_id !== buyerId) throw new UserError("Order not found.");
-    if (o.status !== "delivered" && o.status !== "paid") throw new UserError("A problem can be reported until the order is confirmed.");
+    const unpaid = canEscalate(o);
+    if (o.status !== "delivered" && o.status !== "paid" && !unpaid) throw new UserError("A problem can be reported until the order is confirmed.");
     if (o.status === "paid" && o.deliver_by && new Date(o.deliver_by) > new Date()) throw new UserError("The seller still has time to deliver. Message them first.");
     await move(c, o, "disputed", buyerId, "Problem reported by buyer");
     const d = (await one<{ id: string }>(`INSERT INTO disputes (order_id, opened_by, reason, category, status) VALUES ($1,$2,$3,$4,'waiting_seller') RETURNING id`, [o.id, buyerId, reason.trim().slice(0, 4000), category], c))!;
     return { o, id: d.id };
   });
-  await notify(o.seller_id, "account", "A buyer reported a problem", `Order #${o.number}: respond with your evidence.`, `/sell/orders/${o.number}`, { template: "dispute", dedupe: `dispute:${id}`, content: { subject: `Problem reported on order #${o.number}`, heading: "A buyer reported a problem", intro: "Payment for this order is on hold until the dispute is resolved. Reply with your side and any evidence.", rows: [["Product", o.snapshot.title], ["Reason", DISPUTE_REASONS[category as keyof typeof DISPUTE_REASONS]]], button: { label: "Respond", href: `/sell/orders/${o.number}` } } });
-  await postSystem(o.id, "The buyer reported a problem. The payment is on hold and Lootera staff can now see this conversation.");
+  await notify(o.seller_id, "account", "A buyer reported a problem", `Order #${o.number}: respond with your evidence.`, `/sell/orders/${o.number}`, { template: "dispute", dedupe: `dispute:${id}`, content: { subject: `Problem reported on order #${o.number}`, heading: "A buyer reported a problem", intro: `${o.pay_via === "direct" ? "Lootera staff will look at this order." : "Payment for this order is on hold until the dispute is resolved."} Reply with your side and any evidence.`, rows: [["Product", o.snapshot.title], ["Reason", DISPUTE_REASONS[category as keyof typeof DISPUTE_REASONS]]], button: { label: "Respond", href: `/sell/orders/${o.number}` } } });
+  await postSystem(o.id, `The buyer reported a problem.${o.pay_via === "direct" ? "" : " The payment is on hold."} Lootera staff can now see this conversation.`);
   return id;
 }
 /**
@@ -303,6 +318,7 @@ export async function openDispute(buyerId: string, orderId: string, category: st
 export async function refundOrder(orderId: string, amount: number, reason: string, by: { id: string; role: string } | null, finish: "refunded" | "completed" | "cancelled" = "refunded", resolution?: { id: string; status: string; note: string }) {
   const { o, refundId, intent } = await tx(async (c) => {
     const o = await lockOrder(c, orderId);
+    if (o.pay_via === "direct") throw new UserError("The buyer paid the seller directly, so only the seller can send the money back.");
     if (["transferring", "transferred"].includes(o.release_state)) throw new UserError("The seller has already been paid for this order. It can no longer be refunded here.");
     assertTransition(o.status, finish);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > o.total_cents - o.refunded_cents) throw new UserError("Enter an amount up to the total paid.");
@@ -345,6 +361,7 @@ export async function refundOrder(orderId: string, amount: number, reason: strin
 export async function sellerCancel(sellerId: string, orderId: string, reason: string) {
   const o = await one<Order>(`SELECT * FROM orders WHERE id=$1 AND seller_id=$2`, [orderId, sellerId]);
   if (!o) throw new UserError("Order not found.");
+  if (o.pay_via === "direct") return cancelDirect(sellerId, orderId, "seller", reason);
   if (o.status !== "paid") throw new UserError("Only orders waiting for delivery can be cancelled.");
   await refundOrder(o.id, o.total_cents, reason.trim().slice(0, 300) || "Cancelled by the seller", { id: sellerId, role: "seller" }, "cancelled");
 }
@@ -354,7 +371,10 @@ export async function resolveDispute(staff: { id: string; role: string }, disput
   if (!d || d.status.startsWith("resolved")) throw new UserError("This dispute is already closed.");
   const o = (await one<Order>(`SELECT * FROM orders WHERE id=$1`, [d.order_id]))!;
   if (o.buyer_id === staff.id || o.seller_id === staff.id) throw new UserError("You are part of this order, so someone else must decide it.");
-  if (outcome === "buyer") await refundOrder(o.id, o.total_cents - o.refunded_cents, "Dispute decided for the buyer", staff, "refunded", { id: d.id, status: "resolved_buyer", note });
+  if (o.pay_via === "direct") {
+    if (outcome === "split") throw new UserError("Lootera did not receive this payment, so it cannot be split. Decide for one side.");
+    await resolveDirect(staff, d.id, o.id, outcome, note);
+  } else if (outcome === "buyer") await refundOrder(o.id, o.total_cents - o.refunded_cents, "Dispute decided for the buyer", staff, "refunded", { id: d.id, status: "resolved_buyer", note });
   else if (outcome === "split") {
     if (amount >= o.total_cents) throw new UserError("For a full refund, decide for the buyer instead.");
     await refundOrder(o.id, amount, "Dispute settled with a partial refund", staff, "completed", { id: d.id, status: "resolved_split", note });
@@ -459,6 +479,7 @@ export async function runJobs() {
     for (const d of due) await closeSession(d);
     return due.length;
   });
+  await job("expired_direct", expireDirect);
   await job("auto_confirmed", async () => {
     const due = await q<{ id: string }>(`SELECT id FROM orders WHERE status='delivered' AND confirm_by < now() LIMIT 200`);
     for (const d of due) await confirmOrder(d.id, null).catch(() => {});

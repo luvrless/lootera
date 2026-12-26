@@ -14,7 +14,7 @@ export const OG: Record<string, OgPage> = {
   terms: { title: "Terms of Service", card: "the rules", line: "What you agree to when you use Lootera", icon: "scroll", tone: "pc" },
   privacy: { title: "Privacy", card: "your data", line: "What we store, why we store it and how to delete it", icon: "lock", tone: "pp" },
   cookies: { title: "Cookies", card: "not the edible kind", line: "The few cookies we set and what each one does", icon: "cookie", tone: "pc" },
-  "buyer-protection": { title: "Buyer Protection", card: "payment hold", line: "Keeps your money safe until you say the order arrived", icon: "shield", tone: "pp" },
+  "buyer-protection": { title: "Buyer Protection", card: "buyer protection", line: "What helps you when an order goes wrong", icon: "shield", tone: "pp" },
   refunds: { title: "Refunds", card: "money back", line: "When you get a refund and how long it takes", icon: "undo", tone: "pp" },
   disputes: { title: "Disputes", card: "report a problem", line: "How staff look at both sides and decide", icon: "gavel", tone: "pc" },
   "seller-agreement": { title: "Seller Agreement", card: "the deal", line: "What sellers and Lootera promise each other", icon: "handshake", tone: "pc" },

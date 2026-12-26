@@ -228,6 +228,7 @@ export async function deleteAccount(user: { id: string; role: string; email: str
     await q(`UPDATE users SET status='deleted', username='deleted' || substr(replace(id::text,'-',''),1,12), email='deleted-' || id || '@invalid.lootera', password_hash='!', totp_secret_enc=NULL, totp_enabled_at=NULL, bio='', avatar_file=NULL, banner_file=NULL, staff_role_id=NULL WHERE id=$1`, [user.id], c);
     await q(`UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, [user.id], c);
     await q(`UPDATE listings SET status='removed' WHERE seller_id=$1`, [user.id], c);
+    await q(`UPDATE seller_profiles SET pay_methods_enc=NULL WHERE user_id=$1`, [user.id], c);
     await q(`DELETE FROM cart_items WHERE user_id=$1`, [user.id], c);
     await q(`DELETE FROM ai_conversations WHERE user_id=$1`, [user.id], c);
     await q(`DELETE FROM login_events WHERE user_id=$1`, [user.id], c);

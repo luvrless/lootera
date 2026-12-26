@@ -6,7 +6,7 @@ import type { BotRule } from "@/server/chat";
 import { Form } from "./form";
 const T: Record<string, Omit<BotRule, "id">[]> = {
   "Order basics": [{ trigger: "order_paid", keywords: [], once: true, reply: "Hi {buyer}, thanks for buying {product}. I have your order {order} and will deliver it as soon as I can." }, { trigger: "order_delivered", keywords: [], once: true, reply: "Your order is delivered. Please check that everything works, then confirm it. If anything is off, write here first." }],
-  "Common questions": [{ trigger: "message", keywords: ["how long", "when", "eta"], once: false, reply: "Most orders go out within the delivery time on the listing. I will write here if yours needs longer." }, { trigger: "message", keywords: ["refund", "cancel"], once: true, reply: "If I cannot deliver, you get a full refund. Tell me what is wrong and I will look at it myself." }],
+  "Common questions": [{ trigger: "message", keywords: ["how long", "when", "eta"], once: false, reply: "Most orders go out within the delivery time on the listing. I will write here if yours needs longer." }, { trigger: "message", keywords: ["refund", "cancel"], once: true, reply: "If I cannot deliver, you get your money back. Tell me what is wrong and I will look at it myself." }],
   "Trade handover": [{ trigger: "order_paid", keywords: [], once: true, reply: "Hi {buyer}. Send me your in-game name here and be ready to accept the trade. Never share your password." }],
 };
 const ID = () => crypto.randomUUID();

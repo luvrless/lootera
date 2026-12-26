@@ -5,6 +5,8 @@ import type { Result } from "@/components/form";
 import { one, q, UserError } from "@/server/db";
 import { limit } from "@/server/guard";
 import { confirmOrder, openDispute, startCheckout, startDonation } from "@/server/orders";
+import { cancelDirect, markPaid, placeDirectOrders } from "@/server/direct";
+import { payMode } from "@/server/paymode";
 import { notify } from "@/server/notify";
 import { actor, currentUser } from "@/server/session";
 import { cents, raw, run, str, uuid } from "./run";
@@ -25,10 +27,12 @@ export const setQuantity = async (_: Result, f: FormData) => run(async () => {
   else { if (!Number.isInteger(n) || n < 1 || n > 999) throw new UserError("Choose a quantity between 1 and 999."); await q(`UPDATE cart_items SET quantity=$3 WHERE user_id=$1 AND listing_id=$2`, [u.id, id, n]); }
   revalidatePath("/", "layout");
 });
-export const checkout = async (_: Result, f: FormData) => run(async () => { const u = await actor(); if (f.get("terms") !== "on") throw new UserError("Accept the buyer terms to continue."); redirect(await startCheckout(u, uuid(f, "key"))); });
+export const checkout = async (_: Result, f: FormData) => run(async () => { const u = await actor(); if (f.get("terms") !== "on") throw new UserError("Accept the buyer terms to continue."); if ((await payMode()) === "direct") { const n = await placeDirectOrders(u, uuid(f, "key")); revalidatePath("/", "layout"); redirect(n.length === 1 ? `/account/orders/${n[0]}` : "/account/orders?status=pending_payment"); } redirect(await startCheckout(u, uuid(f, "key"))); });
 export const donate = async (_: Result, f: FormData) => run(async () => { const u = await currentUser(); redirect(await startDonation(u, cents(str(f, "amount")))); });
-export const confirmReceipt = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await confirmOrder(uuid(f, "order"), u.id); revalidatePath("/account/orders", "layout"); return "Order completed. The seller will be paid."; });
-export const reportProblem = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await openDispute(u.id, uuid(f, "order"), str(f, "category"), raw(f, "reason")); revalidatePath("/account/orders", "layout"); return "Problem reported. The payment is on hold."; });
+export const confirmReceipt = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await confirmOrder(uuid(f, "order"), u.id); revalidatePath("/account/orders", "layout"); return "Order completed. Thanks for confirming."; });
+export const paidDirect = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await markPaid(u.id, uuid(f, "order"), str(f, "kind"), str(f, "reference")); revalidatePath("/", "layout"); return "The seller was told to check."; });
+export const cancelUnpaid = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await cancelDirect(u.id, uuid(f, "order"), "buyer"); revalidatePath("/", "layout"); return "Order cancelled."; });
+export const reportProblem = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await openDispute(u.id, uuid(f, "order"), str(f, "category"), raw(f, "reason")); revalidatePath("/account/orders", "layout"); return "Problem reported. Staff can now see this order."; });
 export const addEvidence = async (_: Result, f: FormData) => run(async () => {
   const u = await actor(), id = uuid(f, "dispute"), body = str(f, "body"), file = str(f, "file") || null; if (!body && !file) throw new UserError("Write something or attach a file.");
   const d = await one<{ status: string; buyer_id: string; seller_id: string; number: number }>(`SELECT d.status, o.buyer_id, o.seller_id, o.number FROM disputes d JOIN orders o ON o.id=d.order_id WHERE d.id=$1 AND (o.buyer_id=$2 OR o.seller_id=$2)`, [id, u.id]);
