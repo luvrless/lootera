@@ -7,10 +7,16 @@ export class Web extends DurableObject<Env> {
   private ready: Promise<void> | null = null;
   private async boot() {
     const c = this.ctx.container!;
-    if (!c.running) c.start({ enableInternet: true, env: Object.fromEntries(NAMES.flatMap((n) => (this.env[n] ? [[n, this.env[n]!]] : []))) });
-    await c.setInactivityTimeout(30 * 60_000);
-    for (let i = 0; i < 120; i++) {
-      try { const r = await c.getTcpPort(PORT).fetch("http://container/api/health"); await r.body?.cancel(); return; } catch { await new Promise((r) => setTimeout(r, 250)); }
+    const env = Object.fromEntries(NAMES.flatMap((n) => (this.env[n] ? [[n, this.env[n]!]] : [])));
+    const mark = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(env))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    // A running server keeps the settings it started with, so restart it when any of them changed.
+    if (c.running && (await this.ctx.storage.get("settings")) !== mark) await c.destroy();
+    for (let i = 0; i < 100; i++) {
+      try {
+        if (!c.running) c.start({ enableInternet: true, env });
+        const r = await c.getTcpPort(PORT).fetch("http://container/api/og/terms.png"); await r.body?.cancel();
+        await c.setInactivityTimeout(30 * 60_000); await this.ctx.storage.put("settings", mark); return;
+      } catch (e) { if (i % 20 === 19) console.warn("Still starting:", String(e)); await new Promise((r) => setTimeout(r, 300)); }
     }
     throw new Error("The server did not start in time.");
   }

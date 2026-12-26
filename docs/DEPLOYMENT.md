@@ -10,7 +10,8 @@ Cloudflare Containers need the **Workers Paid plan**, and lootera.shop must be a
 2. If one of the subdomains already has an A, AAAA or CNAME record, remove it first. Cloudflare creates the records from `wrangler.jsonc`. Leave the MX and TXT records alone; they handle email.
 3. Under Settings, Variables and Secrets, add these as secrets: `DATABASE_URL`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_REPLY_TO`, `DEEPSEEK_API_KEY`. Generate new values; never reuse local ones.
 4. Run `npm run db:migrate` against the production database. It is safe to rerun.
-5. Deploy again so the container starts with the secrets. After changing a secret later, deploy again too.
+5. Deploy. The server restarts by itself when a secret changes later.
+   If you ever deploy from your own computer with `--secrets-file`, move `.env.local` out of the folder first. Wrangler reads it and uses those local values instead of the ones in your file.
 6. Create the founder account (below).
 7. Check `/api/health`, then Admin, System. Every service should say its key is set.
 
