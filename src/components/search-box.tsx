@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { href as absoluteOrPath } from "@/lib/sites";
 import { Clock, Search } from "lucide-react";
 type S = { href: string; label: string; kind: string };
 const KEY = "lt-search";
@@ -16,7 +17,7 @@ export function SearchBox({ large, initial = "" }: { large?: boolean; initial?: 
   }, [term]);
   useEffect(() => { const f = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setShow(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, []);
   const list: S[] = term.trim().length < 2 ? history.map((h) => ({ href: `/browse?q=${encodeURIComponent(h)}`, label: h, kind: "" })) : items;
-  const go = (href: string) => { setShow(false); router.push(href); };
+  const go = (href: string) => { setShow(false); router.push(absoluteOrPath(href)); };
   const submit = () => {
     if (at >= 0 && list[at]) return go(list[at].href);
     const t = term.trim(); if (!t) return go("/browse");

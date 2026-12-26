@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { Days, days as D, Table } from "@/components/admin";
 import { Bars, Trend } from "@/components/chart";

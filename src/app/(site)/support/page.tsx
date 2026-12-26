@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { meta } from "@/lib/meta";
+import Link from "@/components/link";
 import { LifeBuoy, Sparkle } from "lucide-react";
 import { openTicket } from "@/app/actions/support";
 import { Form } from "@/components/form";
@@ -7,7 +8,7 @@ import { ago } from "@/lib/format";
 import { q } from "@/server/db";
 import { currentUser } from "@/server/session";
 import { TICKET_CATEGORIES } from "@/server/support";
-export const metadata = { title: "Support" };
+export const metadata = meta("support", "/support");
 const FAQ: [string, string][] = [["When does the seller get my money?", "After you confirm the order, or when the review period after delivery ends without a reported problem."], ["My order has not arrived", "Message the seller from the order page first. Once the delivery time has passed you can report a problem there, and the payment stays on hold."], ["How do refunds work?", "If the seller cancels or a dispute is decided for you, the full amount goes back to your original payment method. Banks usually take 5 to 10 days."], ["I lost my authenticator app", "Use one of your six recovery codes in place of the app code when you sign in. Then set the app up again under Security."]];
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const v = await searchParams, u = await currentUser(); const ts = u ? await q<{ token: string; number: number; subject: string; status: string; updated_at: Date }>(`SELECT token, number, subject, status, updated_at FROM support_tickets WHERE user_id=$1 AND status<>'closed' ORDER BY updated_at DESC`, [u.id]) : [];

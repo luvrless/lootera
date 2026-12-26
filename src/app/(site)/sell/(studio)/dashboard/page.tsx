@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { saveStore } from "@/app/actions/seller";
 import { Trend } from "@/components/chart";
 import { Form } from "@/components/form";

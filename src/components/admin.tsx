@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Search } from "lucide-react";
 export function Days({ value, extra = "" }: { value: number; extra?: string }) { return <div className="flex gap-1" role="group" aria-label="Period">{[7, 30, 90, 365].map((d) => <Link key={d} href={`?days=${d}${extra}`} aria-current={d === value ? "page" : undefined} className={`btn btn-sm ${d === value ? "btn-primary" : "btn-plain"}`}>{d === 365 ? "1 year" : `${d} days`}</Link>)}</div>; }
 export const days = (v: Record<string, string>) => ([7, 30, 90, 365].includes(Number(v.days)) ? Number(v.days) : 30);

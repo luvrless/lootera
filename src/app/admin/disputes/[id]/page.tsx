@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/components/link";
+import { notFound } from "next/navigation";
+import { redirect } from "@/lib/go";
 import { disputeAsk, disputeDecide } from "@/app/actions/admin";
 import { Password } from "@/components/admin";
 import { Form } from "@/components/form";

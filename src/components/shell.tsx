@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Bell, Menu as Burger, ShoppingCart } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { isStaff } from "@/lib/permissions";
@@ -9,7 +9,7 @@ import { Logo } from "./glyph";
 import { Menu, MenuLink } from "./menu";
 import { SearchBox } from "./search-box";
 import { Avatar } from "./ui";
-const NAV: [string, string][] = [["/browse", "Browse"], ["/how-it-works", "How it works"], ["/sell", "Sell"], ["/support", "Support"]];
+const NAV: [string, string][] = [["/browse", "Browse"], ["/sell", "Sell"], ["/docs", "Docs"], ["/support", "Support"]];
 const Count = ({ n }: { n: number }) => (n ? <span className="num absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-bold text-accent-ink">{n > 99 ? "99+" : n}</span> : null);
 export async function Header({ search = true }: { search?: boolean }) {
   const u = await currentUser();
@@ -41,6 +41,6 @@ export function UserMenu({ u }: { u: User }) {
 }
 export async function Announcement() { const s = await settings(); return s.announcement ? <div className="border-b border-line bg-accent-dim"><p className="wrap py-2.5 text-center text-sm text-accent">{s.announcement}</p></div> : null; }
 export function Footer() {
-  const cols: [string, [string, string][]][] = [["Marketplace", [["/browse", "Browse all"], ["/how-it-works", "How it works"], ["/legal/buyer-protection", "Buyer protection"], ["/donate", "Donate"]]], ["Selling", [["/sell", "Become a seller"], ["/legal/seller-rules", "Seller rules"], ["/legal/seller-agreement", "Seller agreement"], ["/legal/prohibited-products", "Prohibited products"]]], ["Help", [["/support", "Support"], ["/assistant", "Lootera assistant"], ["/legal/refunds", "Refunds"], ["/legal/disputes", "Disputes"]]], ["Company", [["/legal/about", "About"], ["/legal/terms", "Terms of Service"], ["/legal/privacy", "Privacy"], ["/legal/cookies", "Cookies"]]]];
-  return <footer className="mt-20 border-t border-line bg-surface"><div className="wrap grid gap-10 py-12 md:grid-cols-[1.4fr_3fr]"><div><Logo /><p className="mt-3 max-w-[34ch] text-sm text-soft">Digital goods from independent sellers, with your payment held until you confirm delivery.</p></div><div className="grid grid-cols-2 gap-8 sm:grid-cols-4">{cols.map(([t, l]) => <div key={t}><h2 className="text-sm font-semibold tracking-normal">{t}</h2><ul className="mt-3 space-y-2.5">{l.map(([h, n]) => <li key={h}><Link href={h} className="text-sm text-soft hover:text-ink">{n}</Link></li>)}</ul></div>)}</div></div><div className="border-t border-line"><p className="wrap py-5 text-[13px] text-faint">Lootera is independent and not affiliated with or endorsed by any game publisher. Game names and logos belong to their owners.</p></div></footer>;
+  const cols: [string, [string, string][]][] = [["Marketplace", [["/browse", "Browse all"], ["/docs/how-it-works", "How it works"], ["/legal/buyer-protection", "Buyer protection"], ["/donate", "Donate"]]], ["Selling", [["/sell", "Become a seller"], ["/legal/seller-rules", "Seller rules"], ["/legal/seller-agreement", "Seller agreement"], ["/legal/prohibited-products", "Prohibited products"]]], ["Help", [["/support", "Support"], ["/docs", "Docs"], ["/assistant", "Lootera assistant"], ["/legal/refunds", "Refunds"], ["/legal/disputes", "Disputes"]]], ["Company", [["/legal/about", "About"], ["/legal/terms", "Terms of Service"], ["/legal/privacy", "Privacy"], ["/legal/cookies", "Cookies"]]]];
+  return <footer className="mt-20 border-t border-line bg-surface"><div className="wrap grid gap-10 py-12 md:grid-cols-[1.4fr_3fr]"><div><img src="/brand/banner.svg" alt="Lootera.shop" width={260} height={160} loading="lazy" className="-ml-2 h-auto w-[240px]" /><p className="mt-4 max-w-[34ch] text-sm text-soft">Digital goods from independent sellers, with your payment held until you confirm delivery.</p></div><div className="grid grid-cols-2 gap-8 sm:grid-cols-4">{cols.map(([t, l]) => <div key={t}><h2 className="text-sm font-semibold tracking-normal">{t}</h2><ul className="mt-3 space-y-2.5">{l.map(([h, n]) => <li key={h}><Link href={h} className="text-sm text-soft hover:text-ink">{n}</Link></li>)}</ul></div>)}</div></div><div className="border-t border-line"><p className="wrap py-5 text-[13px] text-faint">Lootera is independent and not affiliated with or endorsed by any game publisher. Game names and logos belong to their owners.</p></div></footer>;
 }

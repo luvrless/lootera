@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import type { Result } from "@/components/form";
 import { q, UserError } from "@/server/db";
 import { closeTicket, createTicket, memberReply, ticketFor } from "@/server/support";

@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/components/form";
 import { one, q, UserError } from "@/server/db";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { reset } from "@/app/actions/auth";
 import { Form } from "@/components/form";
 export const metadata = { title: "Choose a new password" };

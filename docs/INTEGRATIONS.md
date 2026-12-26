@@ -12,7 +12,7 @@ Uses Checkout, and Connect with separate charges and transfers. The platform rec
 
 ## Resend
 
-1. Add the DNS records that Resend shows for the domain, plus a DMARC record, and wait until it says verified.
+1. Add the DNS records that Resend shows for the domain, plus a DMARC record, and wait until it says verified. Skip the optional tracking record (`rsend`); see SECURITY.md.
 2. Set `RESEND_API_KEY` and `EMAIL_FROM`.
 
 Delivery emails link to the order page. They never contain the delivered code itself.

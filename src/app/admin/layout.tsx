@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Activity, Bot, ChartNoAxesColumn, Flag, FolderTree, Gavel, LifeBuoy, Package, ScrollText, Settings, ShieldUser, Store, Tags, Users, Wallet } from "lucide-react";
 import { Logo } from "@/components/glyph";
 import { SideNav } from "@/components/menu";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 /** Small safe subset: builds React nodes, never HTML strings, and only links inside this site. */
 function inline(s: string): React.ReactNode[] { return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g).map((p, i) => { if (/^\*\*.+\*\*$/.test(p)) return <strong key={i}>{p.slice(2, -2)}</strong>; if (/^`.+`$/.test(p)) return <code key={i}>{p.slice(1, -1)}</code>; const m = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/); if (m) return /^\/(?![/\\])/.test(m[2]) ? <Link key={i} className="link" href={m[2]}>{m[1]}</Link> : m[1]; return p; }); }
 export function Markdown({ text }: { text: string }) {

@@ -1,16 +1,30 @@
 # Deployment
 
-Any host that runs a Node server works. The app has not been deployed yet.
+The setup in this repository is for Cloudflare: a small Worker (`cloudflare/worker.ts`) in front of one container (`Dockerfile`) that runs the Next.js server. It has not been deployed yet.
 
-Vercel's Hobby plan is for non-commercial use and limits scheduled jobs to once a day, so Lootera needs a paid plan there or another host.
+Cloudflare Containers need the **Workers Paid plan**, and lootera.shop must be a zone in the same Cloudflare account.
 
-1. Create the service from this repository. Build with `npm run build`, start with `npm start`.
-2. Set the variables in `.env.example` in the host's secret manager. Generate new values; never reuse local ones.
-3. Run `npm run db:migrate` against the production database. It is safe to rerun.
-4. Call `GET /api/cron` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`. It confirms orders after the review period, frees expired checkouts, sends payouts and retries emails.
-5. Point the domain at the host and set `SITE_URL` to the exact public address.
+## Cloudflare
+
+1. In Cloudflare, open Workers & Pages, then the existing `lootera` Worker (it serves the holding page), and under Settings, Builds connect this repository. Choose the branch to deploy, leave the build command empty and use `npx wrangler deploy` as the deploy command. Cloudflare builds the container, so Docker is not needed on your computer. **The first deploy replaces the holding page on lootera.shop and www.**
+2. If one of the subdomains already has an A, AAAA or CNAME record, remove it first. Cloudflare creates the records from `wrangler.jsonc`. Leave the MX and TXT records alone; they handle email.
+3. Under Settings, Variables and Secrets, add these as secrets: `DATABASE_URL`, `SESSION_SECRET`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_REPLY_TO`, `DEEPSEEK_API_KEY`. Generate new values; never reuse local ones.
+4. Run `npm run db:migrate` against the production database. It is safe to rerun.
+5. Deploy again so the container starts with the secrets. After changing a secret later, deploy again too.
 6. Create the founder account (below).
 7. Check `/api/health`, then Admin, System. Every service should say its key is set.
+
+The Worker calls `/api/cron` every 5 minutes. It confirms orders after the review period, frees expired checkouts, sends payouts and retries emails. This also keeps the container awake, so it is billed around the clock.
+
+## Subdomains
+
+Official pages each have their own address, such as `docs.lootera.shop` and `terms.lootera.shop`. The list is `SITES` in `src/lib/sites.ts`, and the same names must be in `wrangler.jsonc`; a test checks this. Old paths such as `/legal/terms` redirect. The shop, listings, cart, sign-in, account and admin stay on `lootera.shop`.
+
+Locally, set `SITE_URL=http://lootera.localhost:3000` and open that address. Subdomains then work without any setup in Chrome, Edge and Firefox.
+
+## Another host
+
+Any host that runs Node works. Build with `npm run build`, start with `npm start`, set the variables in `.env.example`, point the domain and all subdomains at it, and call `GET /api/cron` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`. The host must set `x-forwarded-for` itself and discard what visitors send. `SITE_URL` must also be set during the build. If you run the standalone output, start it with `HOSTNAME=0.0.0.0`; with `127.0.0.1` the subdomain pages fail behind an HTTPS proxy.
 
 ## Founder account
 

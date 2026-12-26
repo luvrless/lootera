@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { orderRefund, payoutRetry } from "@/app/actions/admin";
 import { Password, Table } from "@/components/admin";

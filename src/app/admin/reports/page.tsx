@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { reportAct, reviewHide } from "@/app/actions/admin";
 import { Form } from "@/components/form";
 import { Tabs } from "@/components/order-list";

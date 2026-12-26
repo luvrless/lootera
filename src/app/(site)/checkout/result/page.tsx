@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { CircleCheck, LoaderCircle, CircleX } from "lucide-react";
 import { Refresher } from "@/components/refresher";
 import { Section, Status } from "@/components/ui";

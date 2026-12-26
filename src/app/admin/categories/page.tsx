@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { categorySave, ruleDelete, ruleSave } from "@/app/actions/admin";
 import { Form } from "@/components/form";
 import { GLYPHS, Tile } from "@/components/glyph";

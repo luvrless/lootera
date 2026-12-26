@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { connect } from "@/app/actions/seller";
 import { Form } from "@/components/form";
 import { Empty, PageHead, Pill, Section, Stat, Status } from "@/components/ui";

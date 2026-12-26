@@ -5,5 +5,5 @@
     "types": ["node"], "plugins": [{ "name": "next" }], "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "src", "scripts", "tests", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "cloudflare"]
 }

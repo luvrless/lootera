@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { settings } from "@/server/settings";
-export const metadata = { title: "How it works" };
+import { meta } from "@/lib/meta";
+export const metadata = meta("how-it-works", "/docs/how-it-works");
 export default async function Page() {
   const s = await settings(); const buy: [string, string][] = [["Pick a listing", "Check the seller's rating, delivery time and reviews. Every review comes from a completed order."], ["Pay on Stripe", `The price, plus a ${s.service_surcharge_bps / 100}% service fee shown before you pay. We never see your card.`], ["We hold the payment", "The seller is told to deliver, but cannot be paid yet. A private chat opens for the order."], ["Check what arrived", `You have ${s.order_confirmation_hours} hours after delivery to test it. Report a problem and the hold stays in place.`], ["Confirm", "The seller is paid their full listing price and you can leave a review. If you do nothing, the order confirms itself when the time runs out."]];
   const sell: [string, string][] = [["Apply", "Tell us who you are and what you want to sell. A person reviews every application."], ["Connect payouts", "Stripe verifies your identity and bank details. Lootera does not store them."], ["List and stock", "Deliver by hand, or load codes that go out the moment a payment clears."], ["Get paid in full", "Your listing price is what you earn. The buyer's service fee covers payment costs."]];

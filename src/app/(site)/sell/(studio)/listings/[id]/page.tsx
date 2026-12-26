@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { stockAdd, stockClear } from "@/app/actions/seller";
 import { Form } from "@/components/form";

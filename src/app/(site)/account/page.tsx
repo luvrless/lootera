@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { OrderList, ORDER_ROWS, type OrderRow } from "@/components/order-list";
 import { Avatar, Empty, Section, Stat } from "@/components/ui";
 import { one, q } from "@/server/db";

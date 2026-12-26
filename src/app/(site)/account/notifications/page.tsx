@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { markRead, saveNotify } from "@/app/actions/account";
 import { Form } from "@/components/form";
 import { Empty, PageHead, Section } from "@/components/ui";

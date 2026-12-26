@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import { logout, resendVerify, verify } from "@/app/actions/auth";
 import { Form } from "@/components/form";
 import { currentUser } from "@/server/session";

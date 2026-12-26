@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import Link from "@/components/link";
+import { redirect } from "@/lib/go";
 import { roleAssign, roleDelete, roleSave } from "@/app/actions/admin";
 import { Password } from "@/components/admin";
 import { Form } from "@/components/form";

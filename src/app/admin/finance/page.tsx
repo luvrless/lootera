@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Days, days as D, Table } from "@/components/admin";
 import { Trend } from "@/components/chart";
 import { Empty, PageHead, Section, Stat, Status } from "@/components/ui";

@@ -1,6 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import type { Result } from "@/components/form";
 import { authenticate, register, requestReset, resetPassword, secondFactor, sendCode, verifyEmail, type Client } from "@/server/accounts";
 import { open, seal } from "@/server/crypto";

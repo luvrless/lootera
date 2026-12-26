@@ -8,6 +8,8 @@ const TOP: Px[] = [[0, 0, 8, 8, "#6fae3c"], [1, 1, 2, 1, "#82c44a"], [5, 0, 2, 1
 const SIDE: Px[] = [[0, 0, 8, 8, "#86603f"], [1, 4, 2, 1, "#6d4c30"], [5, 3, 1, 2, "#9a7350"], [3, 6, 2, 1, "#6d4c30"], [6, 6, 1, 1, "#9a7350"], [0, 6, 1, 1, "#9a7350"], [0, 0, 8, 2, "#6fae3c"], [1, 2, 1, 1, "#6fae3c"], [4, 2, 2, 1, "#6fae3c"], [7, 2, 1, 2, "#6fae3c"], [2, 0, 2, 1, "#82c44a"]];
 const Face = ({ m, px, shade = 0 }: { m: string; px: Px[]; shade?: number }) => <g transform={m} shapeRendering="crispEdges">{px.map(([x, y, w, h, c], i) => <rect key={i} x={x} y={y} width={w + 0.04} height={h + 0.04} fill={c} />)}{shade > 0 && <rect width="8" height="8" fill="#000" opacity={shade} />}</g>;
 const GrassBlock = ({ className }: { className?: string }) => <svg viewBox="0 0 24 24" aria-hidden className={className}><Face m="matrix(1.25 .625 -1.25 .625 12 1.5)" px={TOP} /><Face m="matrix(1.25 .625 0 1.4 2 6.5)" px={SIDE} shade={0.12} /><Face m="matrix(1.25 -.625 0 1.4 12 11.5)" px={SIDE} shade={0.32} /></svg>;
+/** The same block as plain SVG, for link images. */
+export const grassSvg = () => ([["matrix(1.25 .625 -1.25 .625 12 1.5)", TOP, 0], ["matrix(1.25 .625 0 1.4 2 6.5)", SIDE, 0.12], ["matrix(1.25 -.625 0 1.4 12 11.5)", SIDE, 0.32]] as [string, Px[], number][]).map(([m, px, sh]) => `<g transform="${m}">${px.map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w + 0.04}" height="${h + 0.04}" fill="${c}"/>`).join("")}${sh ? `<rect width="8" height="8" fill="#000" opacity="${sh}"/>` : ""}</g>`).join("");
 export const GLYPHS = [...Object.keys(BRANDS), "minecraft", ...Object.keys(ICONS)];
 export function Glyph({ name, className }: { name: string; className?: string }) {
   if (name === "minecraft") return <GrassBlock className={className} />;
@@ -21,5 +23,5 @@ export function Tile({ hue, glyph, className = "", size = "w-1/2" }: { hue: numb
   return <div className={`tile tile-hover grid place-items-center overflow-hidden ${className}`} style={tileStyle(hue, glyph)}><Glyph name={glyph} className={`glyph h-auto ${size}`} /></div>;
 }
 export function Logo({ className = "" }: { className?: string }) {
-  return <span className={`inline-flex items-center gap-2.5 text-lg font-bold tracking-tight ${className}`}><svg viewBox="0 0 32 32" className="size-7" aria-hidden><rect width="32" height="32" rx="8" fill="#8fcaf0" /><path d="M9 7h5v13h9v5H9zM18 7h5v5h-5z" fill="#0b1a25" /></svg>Lootera</span>;
+  return <span className={`display inline-flex items-center gap-2 text-[23px] leading-none ${className}`}><img src="/brand/mark.svg" alt="" width={36} height={36} className="size-9" />Lootera</span>;
 }

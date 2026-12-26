@@ -1,5 +1,6 @@
+import { meta } from "@/lib/meta";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck, Zap, Clock } from "lucide-react";
 import { addToCart } from "@/app/actions/market";
@@ -17,7 +18,7 @@ import { computeOrderAmounts } from "@/lib/money";
 import { day, minutesLabel, money, num } from "@/lib/format";
 import { hasPermission } from "@/lib/permissions";
 type P = { params: Promise<{ id: string }> };
-export async function generateMetadata({ params }: P): Promise<Metadata> { const l = await listingDetail((await params).id); return l?.live ? { title: l.title, description: l.description.slice(0, 155), openGraph: { images: l.image ? [`/api/files/${l.image}`] : [] } } : { robots: { index: false } }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const l = await listingDetail((await params).id); return l?.live ? meta(`listing/${l.id}`, `/listing/${l.id}`, l.title, l.description.slice(0, 155)) : { robots: { index: false } }; }
 export default async function Page({ params }: P) {
   const l = await listingDetail((await params).id); const u = await currentUser();
   if (!l || (!l.live && l.seller_id !== u?.id && !hasPermission(u, "listings.moderate"))) notFound();

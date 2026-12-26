@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { randomUUID } from "node:crypto";
 import { ShoppingCart } from "lucide-react";
 import { checkout } from "@/app/actions/market";

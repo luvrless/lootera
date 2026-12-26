@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { ticketClose, ticketUpdate } from "@/app/actions/admin";
 import { Form } from "@/components/form";

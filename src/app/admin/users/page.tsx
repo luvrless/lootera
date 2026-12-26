@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Find, Table } from "@/components/admin";
 import { Avatar, Empty, PageHead, Pager, Pill, Status } from "@/components/ui";
 import { day } from "@/lib/format";

@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { meta } from "@/lib/meta";
+import Link from "@/components/link";
+import { redirect } from "@/lib/go";
 import { answerReview, applyToSell } from "@/app/actions/seller";
 import { Form } from "@/components/form";
 import { Field, Status } from "@/components/ui";
@@ -8,7 +9,7 @@ import { dateTime } from "@/lib/format";
 import { one } from "@/server/db";
 import { currentUser } from "@/server/session";
 import { settings } from "@/server/settings";
-export const metadata = { title: "Sell on Lootera", description: "Set your price and keep all of it. The buyer pays the service fee." };
+export const metadata = meta("sell", "/sell");
 export default async function Page() {
   const u = await currentUser(), s = await settings(); if (u?.seller_status === "approved") redirect("/sell/dashboard");
   const a = u ? await one<{ status: string; staff_message: string | null; updated_at: Date }>(`SELECT status, staff_message, updated_at FROM seller_applications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1`, [u.id]) : null; const open = a && ["pending", "under_review", "info_required"].includes(a.status);

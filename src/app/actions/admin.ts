@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import type { Result } from "@/components/form";
 import { confirmPassword } from "@/server/accounts";
 import * as D from "@/server/admin";

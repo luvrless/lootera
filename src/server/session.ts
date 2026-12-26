@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect } from "../lib/go";
+import { COOKIE_DOMAIN, SUBDOMAINS } from "../lib/sites";
 import { one, q, UserError } from "./db";
 import { mac, token } from "./crypto";
 import { hasPermission, isStaff, type Permission } from "../lib/permissions";
@@ -10,9 +11,10 @@ export type User = {
   totp_enabled_at: Date | null; can_message: boolean; notify: Record<string, boolean>; created_at: Date; staff_role: string | null; permissions: string[];
   seller_status: string | null; session_id: string;
 };
-const COOKIE = process.env.NODE_ENV === "production" ? "__Host-lt" : "lt";
-const DEVICE = process.env.NODE_ENV === "production" ? "__Host-ltd" : "ltd";
-const base = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+// Signing in once covers support., sell. and the other official subdomains, so the cookie is shared with them. Never point a subdomain at someone else's server.
+const PREFIX = process.env.NODE_ENV !== "production" ? "" : SUBDOMAINS ? "__Secure-" : "__Host-";
+const COOKIE = `${PREFIX}lt`, DEVICE = `${PREFIX}ltd`;
+const base = { ...(SUBDOMAINS ? { domain: COOKIE_DOMAIN } : {}), httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
 
 export async function clientInfo() {
   const h = await headers();
@@ -40,7 +42,7 @@ export async function endSession() {
   const jar = await cookies();
   const t = jar.get(COOKIE)?.value;
   if (t) await q(`UPDATE sessions SET revoked_at = now() WHERE token_hash = $1`, [mac("session:" + t)]);
-  jar.delete(COOKIE);
+  jar.set(COOKIE, "", { ...base, maxAge: 0 });
 }
 export const currentUser = cache(async (): Promise<User | null> => {
   const t = (await cookies()).get(COOKIE)?.value;

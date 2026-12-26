@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { changeListing } from "@/app/actions/seller";
 import { Form } from "@/components/form";
 import { Tile } from "@/components/glyph";

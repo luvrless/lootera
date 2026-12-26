@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 /** <details> based so it opens without JavaScript; closes on navigation, outside click and Escape. */

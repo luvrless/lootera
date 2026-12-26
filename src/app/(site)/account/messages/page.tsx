@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { MessageSquare } from "lucide-react";
 import { Avatar, Empty, PageHead } from "@/components/ui";
 import { q } from "@/server/db";

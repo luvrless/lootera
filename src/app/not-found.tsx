@@ -1,2 +1,2 @@
-import Link from "next/link";
-export default function NotFound() { return <main className="wrap grid min-h-[70svh] place-items-center text-center"><div><h1 className="text-3xl font-semibold">This page is not here</h1><p className="mt-2 text-soft">The link may be old, or the listing was taken down.</p><Link href="/browse" className="btn btn-primary mt-6">Browse the marketplace</Link></div></main>; }
+import Link from "@/components/link";
+export default function NotFound() { return <main className="wrap grid min-h-[70svh] place-items-center text-center"><div><img src="/brand/cat.svg" alt="" width={260} height={180} className="mx-auto mb-6 h-auto w-[240px]" /><h1 className="text-3xl font-semibold">This page is not here</h1><p className="mt-2 text-soft">The link may be old, or the listing was taken down.</p><Link href="/browse" className="btn btn-primary mt-6">Browse the marketplace</Link></div></main>; }

@@ -1,3 +1,4 @@
+import { meta } from "@/lib/meta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Report } from "@/components/report";
@@ -9,7 +10,7 @@ import { currentUser } from "@/server/session";
 import { day, minutesLabel, num } from "@/lib/format";
 type P = { params: Promise<{ username: string }>; searchParams: Promise<Record<string, string>> };
 const get = (n: string) => one<{ id: string; username: string; bio: string; avatar_file: string | null; banner_file: string | null; created_at: Date; tagline: string; badges: string[] }>(`SELECT u.id,u.username,u.bio,u.avatar_file,u.banner_file,u.created_at,sp.tagline,sp.badges FROM users u JOIN seller_profiles sp ON sp.user_id=u.id WHERE u.username=$1 AND u.status='active' AND sp.status='approved'`, [n]);
-export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await get((await params).username); return s ? { title: `${s.username}'s store`, description: s.tagline || undefined } : {}; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await get((await params).username); return s ? meta(`seller/${encodeURIComponent(s.username)}`, `/seller/${encodeURIComponent(s.username)}`, `${s.username}'s store`, s.tagline || "Browse everything in this store") : {}; }
 export default async function Page({ params, searchParams }: P) {
   const s = await get((await params).username); if (!s) notFound(); const [st, r, u] = await Promise.all([sellerStats(s.id), search({ seller: s.id, page: Number((await searchParams).page) || 1, size: 12 }), currentUser()]);
   let h = 0; for (const c of s.username) h = (h * 31 + c.charCodeAt(0)) % 360;

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { money, day } from "@/lib/format";
 import { Tile } from "./glyph";
 import { Status } from "./ui";

@@ -1,5 +1,6 @@
 # Security
 
+- The session cookie is sent to every lootera.shop subdomain so that one sign-in covers all of them. Never point a subdomain at a third party, including the optional Resend tracking record (`rsend`): it would receive the cookies of signed-in members.
 - Passwords use Argon2id. Session tokens and recovery codes are stored only as hashes. Authenticator secrets are encrypted.
 - Every page, action and API route checks access on the server. Hidden buttons are never the only protection.
 - Staff permissions belong to roles. Only the founder can create or give roles. Sensitive actions ask for the password again.

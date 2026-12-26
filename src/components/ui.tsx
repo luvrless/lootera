@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { BadgeCheck, ChevronRight, Star, Zap } from "lucide-react";
 import { Tile } from "./glyph";
 import { minutesLabel, money, num, ORDER_LABEL } from "@/lib/format";

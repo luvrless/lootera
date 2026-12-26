@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect } from "@/lib/go";
 import QRCode from "qrcode";
 import type { Result } from "@/components/form";
 import * as A from "@/server/accounts";

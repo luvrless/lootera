@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Glyph, Logo, tileStyle } from "@/components/glyph";
 const T: [number, string][] = [[8, "roblox"], [212, "steam"], [128, "minecraft"], [350, "valorant"], [38, "rockstar"], [186, "leagueoflegends"], [268, "fortnite"], [236, "discord"], [322, "gift"]];
 export default function Auth({ children }: { children: React.ReactNode }) {

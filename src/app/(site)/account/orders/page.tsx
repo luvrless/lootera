@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { emailPayments } from "@/app/actions/account";
 import { Form } from "@/components/form";
 import { OrderList, ORDER_ROWS, Tabs, type OrderRow } from "@/components/order-list";

@@ -1,13 +1,15 @@
 @import "tailwindcss";
 @import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource/lilita-one/latin.css";
 
 @theme {
+  --font-display: "Lilita One", "Schibsted Grotesk Variable", sans-serif;
   --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-bg: #0e1012; --color-surface: #16191c; --color-raised: #1e2226; --color-line: #2a2f35; --color-line-strong: #3c434b;
-  --color-ink: #eef1f3; --color-soft: #b4bdc5; --color-faint: #8b96a0;
-  --color-accent: #8fcaf0; --color-accent-ink: #0b1a25; --color-accent-dim: #1a2b38;
-  --color-good: #86d3a8; --color-good-dim: #172a21; --color-warn: #e8c07a; --color-warn-dim: #2d2616; --color-bad: #f29a94; --color-bad-dim: #331d1c;
-  --radius-card: 12px; --radius-ctl: 8px;
+  --color-bg: #1b1a19; --color-surface: #232120; --color-raised: #2d2a28; --color-line: #383431; --color-line-strong: #4f4945;
+  --color-ink: #f7f3f1; --color-soft: #c9c1bc; --color-faint: #a0968f;
+  --color-accent: #f07fa1; --color-accent-ink: #2a0e18; --color-accent-dim: #3d2029; --color-petal: #f4abc4;
+  --color-good: #86d3a8; --color-good-dim: #172a21; --color-warn: #f3b94a; --color-warn-dim: #2d2616; --color-bad: #ff9c78; --color-bad-dim: #3a2219;
+  --radius-card: 16px; --radius-ctl: 10px;
 }
 @layer base {
   .grid > * { min-width: 0; }
@@ -16,28 +18,41 @@
   a, button, input, select, textarea, summary, label { touch-action: manipulation; }
   body { @apply bg-bg font-sans text-ink antialiased; font-size: 15px; line-height: 1.55; }
   h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+  h1 { font-family: var(--font-display); font-weight: 400 !important; letter-spacing: 0 !important; }
   p { text-wrap: pretty; }
   ::selection { background: var(--color-accent); color: var(--color-accent-ink); }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
   button, [role="button"], select, summary { cursor: pointer; }
   summary { list-style: none; } summary::-webkit-details-marker { display: none; }
   button:disabled { cursor: not-allowed; }
-  * { scrollbar-color: var(--color-line-strong) transparent; }
+  html { scrollbar-gutter: stable; }
+  /* Pink pill scrollbars for mouse users. Phones keep their own, which take no space. */
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar { width: 14px; height: 14px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 4px solid transparent; border-radius: 99px; background: #8d4a60 content-box; }
+    ::-webkit-scrollbar-thumb:hover { border-width: 3px; background: var(--color-accent) content-box; }
+    ::-webkit-scrollbar-thumb:active { border-width: 3px; background: var(--color-petal) content-box; }
+    html::-webkit-scrollbar { background: var(--color-bg); }
+  }
+  /* Firefox. Setting this in other browsers would switch off the styles above. */
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #8d4a60 transparent; } }
 }
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6; }
+  .display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
   .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-ctl px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-55; }
-  .btn-primary { @apply bg-accent text-accent-ink hover:bg-[#abd9f7]; }
+  .btn-primary { @apply bg-accent text-accent-ink hover:bg-[#f7a1ba]; }
   .btn-plain { @apply border border-line-strong bg-transparent text-ink hover:border-faint hover:bg-raised; }
   .btn-ghost { @apply border border-line bg-raised text-ink hover:border-line-strong hover:bg-line; }
   .btn-icon { @apply w-10 border-transparent bg-transparent px-0 text-soft hover:border-transparent hover:bg-raised hover:text-ink; }
-  .btn-bad { @apply bg-bad-dim text-bad hover:bg-[#452725]; }
+  .btn-bad { @apply bg-bad-dim text-bad hover:bg-[#4d2d20]; }
   .btn-sm { @apply min-h-8 px-3 text-[13px]; }
   .btn-lg { @apply min-h-12 px-6 text-base; }
   .card { @apply rounded-card border border-line bg-surface; }
   .field { @apply block w-full min-h-10 rounded-ctl border border-line-strong bg-bg px-3 py-2 text-[15px] text-ink placeholder:text-faint transition-colors hover:border-faint focus:border-accent focus:outline-none; }
   textarea.field { @apply min-h-28 leading-relaxed; }
-  select.field { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238b96a0' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+  select.field { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a0968f' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
   .label { @apply mb-1.5 block text-sm font-medium text-ink; }
   .fold > summary { @apply flex items-center gap-2; }
   .fold > summary::after { content: ""; @apply ml-auto size-4 shrink-0 bg-faint transition-transform; mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27%3E%3Cpath d=%27m4 6 4 4 4-4%27/%3E%3C/svg%3E") center / contain no-repeat; }

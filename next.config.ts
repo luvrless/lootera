@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  env: { PUBLIC_SITE_URL: process.env.SITE_URL ?? "" },
+  allowedDevOrigins: ["lootera.localhost", "*.lootera.localhost"],
+  ...(process.env.BUILD_STANDALONE ? { output: "standalone" as const } : {}),
+  outputFileTracingIncludes: { "/**": ["./assets/fonts/*.woff", "./node_modules/@img/*/lib/*", "./node_modules/argon2/prebuilds/**/*"] },
   agentRules: false,
   serverExternalPackages: ["argon2", "sharp", "pg"],
   experimental: { serverActions: { bodySizeLimit: "2mb" } },

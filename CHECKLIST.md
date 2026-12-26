@@ -16,6 +16,9 @@ Ticked means built and tested on a local database. "Browser" means it was also u
 - [x] Staff cannot moderate their own listings or decide their own disputes
 - [x] Founder setup script and verified backup script
 - [x] Real game and app logos, clear buttons, no sideways overflow on phones (browser)
+- [x] Official pages on their own subdomains, with one sign-in across them (browser)
+- [x] A share image for every page, category, listing, seller and guide
+- [x] Cloudflare setup passes a dry run (the container image itself has not been built)
 - [x] Production build
 
 ## Not verified or not done
@@ -24,7 +27,7 @@ Ticked means built and tested on a local database. "Browser" means it was also u
 - [ ] A real answer from DeepSeek
 - [ ] Founder account on the live database
 - [ ] Supabase backup project and a scheduled backup
-- [ ] Hosting, domain and scheduled jobs
+- [ ] Cloudflare deployment, domain and scheduled jobs
 - [ ] Stripe approval for the product categories
 - [ ] Legal review of the policies
 - [ ] Product variations, video attachments, object storage for uploads

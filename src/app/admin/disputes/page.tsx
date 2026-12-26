@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Table } from "@/components/admin";
 import { Tabs } from "@/components/order-list";
 import { Empty, PageHead, Status } from "@/components/ui";

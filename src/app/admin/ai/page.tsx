@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { knowledgeSave } from "@/app/actions/admin";
 import { Table } from "@/components/admin";
 import { Form } from "@/components/form";

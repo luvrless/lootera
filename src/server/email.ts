@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { absolute } from "../lib/sites";
 import { q, one } from "./db";
 import { mac, open, seal } from "./crypto";
 
@@ -14,19 +15,19 @@ export type Mail = {
 export function renderMail(m: Mail) {
   const row = ([a, b]: Row, strong = false) =>
     `<tr><td style="padding:11px 0;border-top:1px solid #e4e7ea;color:${strong ? "#14181c" : "#5b656e"};font-weight:${strong ? 700 : 400}">${esc(a)}</td><td align="right" style="padding:11px 0 11px 16px;border-top:1px solid #e4e7ea;color:#14181c;font-weight:${strong ? 700 : 500}">${esc(b)}</td></tr>`;
-  const href = m.button ? (m.button.href.startsWith("http") ? m.button.href : SITE() + m.button.href) : "";
+  const href = m.button ? absolute(m.button.href) : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${esc(m.subject)}</title></head>
-<body style="margin:0;background:#eef1f3;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#14181c">
+<body style="margin:0;background:#fbeef3;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#14181c">
 <div style="display:none;max-height:0;overflow:hidden">${esc(m.intro)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px">
-<tr><td style="background:#111417;border-radius:12px 12px 0 0;padding:20px 28px;color:#f3f5f6;font-size:19px;font-weight:700">Lootera</td></tr>
+<tr><td style="background:#282726;border-radius:12px 12px 0 0;padding:20px 28px;color:#f3f5f6;font-size:19px;font-weight:700"><img src="${SITE()}/brand/mark.png" alt="" width="32" height="32" style="vertical-align:middle;margin-right:10px">Lootera</td></tr>
 <tr><td style="background:#ffffff;border-radius:0 0 12px 12px;padding:30px 28px">
 <h1 style="margin:0 0 10px;font-size:22px;line-height:1.3">${esc(m.heading)}</h1><p style="margin:0 0 18px;color:#3d464e">${esc(m.intro)}</p>
-${m.code ? `<p style="margin:0 0 18px;padding:18px;background:#eef6fc;border-radius:8px;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;font-family:Consolas,monospace">${esc(m.code)}</p>` : ""}
+${m.code ? `<p style="margin:0 0 18px;padding:18px;background:#fdeaf1;border-radius:8px;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;font-family:Consolas,monospace">${esc(m.code)}</p>` : ""}
 ${m.quote ? `<div style="margin:0 0 18px;padding:14px 16px;background:#f5f7f8;border-radius:8px;white-space:pre-wrap;word-break:break-word">${esc(m.quote)}</div>` : ""}
 ${m.rows?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px">${m.rows.map((r) => row(r)).join("")}${m.total ? row(m.total, true) : ""}</table>` : ""}
-${m.button ? `<p style="margin:0 0 18px"><a href="${esc(href)}" style="display:inline-block;background:#111417;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${esc(m.button.label)}</a></p>` : ""}
+${m.button ? `<p style="margin:0 0 18px"><a href="${esc(href)}" style="display:inline-block;background:#eb7396;color:#2a0e18;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${esc(m.button.label)}</a></p>` : ""}
 ${m.note ? `<p style="margin:0;color:#5b656e;font-size:13px">${esc(m.note)}</p>` : ""}
 </td></tr><tr><td style="padding:18px 28px;color:#6b757d;font-size:12px">Lootera, digital goods marketplace. This message is about your account or an order.</td></tr>
 </table></td></tr></table></body></html>`;

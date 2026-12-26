@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { PackageSearch } from "lucide-react";
 import { search } from "@/server/catalog";
 import { num } from "@/lib/format";

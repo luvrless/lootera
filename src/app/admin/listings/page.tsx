@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { listingAct } from "@/app/actions/admin";
 import { Find } from "@/components/admin";
 import { Form } from "@/components/form";

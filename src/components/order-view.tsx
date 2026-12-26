@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { Check, FileText, MessageSquare, ShieldAlert } from "lucide-react";
 import { addEvidence, confirmReceipt, reportProblem, review } from "@/app/actions/market";

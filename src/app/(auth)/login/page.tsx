@@ -1,9 +1,10 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { meta } from "@/lib/meta";
+import Link from "@/components/link";
+import { redirect } from "@/lib/go";
 import { login } from "@/app/actions/auth";
 import { Form } from "@/components/form";
 import { currentUser } from "@/server/session";
-export const metadata = { title: "Sign in" };
+export const metadata = meta("login", "/login");
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const s = await searchParams; if (await currentUser()) redirect("/account");
   return <><h1 className="text-2xl font-semibold">Sign in</h1><p className="mt-1 mb-6 text-soft">New here? <Link className="link" href="/signup">Create an account</Link></p>
