@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { one, q } from "../src/server/db";
 import { confirmOrder, deliverOrder, handleStripeEvent, openDispute, readDelivery, refundOrder, releaseOrder, reserveCheckout, resolveDispute, runJobs, sellerCancel, startCheckout, type Order } from "../src/server/orders";
 import { balanced, cart, fakeStripe, listing, pay, seller, user } from "./helpers";
@@ -14,6 +14,27 @@ async function bought(o: Parameters<typeof listing>[1] = {}, qty = 1, payouts = 
   return { s, b, l, c, o: await order(c) };
 }
 describe("checkout", () => {
+  it("ignores payments that belong to another website on the same Stripe account", async () => {
+    const id = randomUUID(), pi = `pi_${id}`, ev = (type: string, object: object) => ({ id: `evt_${randomUUID()}`, type, data: { object } }) as never;
+    for (const metadata of [{}, { checkout_id: id }, { app: "other", checkout_id: id }]) expect(await handleStripeEvent(ev("checkout.session.completed", { id: "cs", metadata, payment_status: "paid", payment_intent: pi }))).toBe("ignored");
+    await handleStripeEvent(ev("charge.dispute.created", { id: "dp", payment_intent: pi, amount: 500, status: "needs_response" }));
+    expect(await q(`SELECT 1 FROM audit_log WHERE target_id=$1`, [pi])).toHaveLength(0);
+  });
+  it("marks its own payments and settles them from the event", async () => {
+    const s = await seller(), b = await user(), l = await listing(s.id); await cart(b.id, l); await startCheckout(b, randomUUID());
+    const sent = S.calls.sessions[0] as { metadata: { app: string; checkout_id: string } }; expect(sent.metadata.app).toBe("lootera");
+    const c = sent.metadata.checkout_id, { total_cents } = (await one<{ total_cents: number }>(`SELECT total_cents FROM checkouts WHERE id=$1`, [c]))!;
+    expect(await handleStripeEvent({ id: `evt_${randomUUID()}`, type: "checkout.session.completed", data: { object: { ...sent, amount_total: total_cents, currency: "eur", payment_intent: `pi_${c}`, payment_status: "paid" } } } as never)).toBe("processed");
+    expect((await order(c)).status).not.toBe("pending_payment");
+  });
+  it("keeps payments closed until both Stripe values are set", async () => {
+    const { paymentsReady, stripe } = await vi.importActual<typeof import("../src/server/stripe")>("../src/server/stripe");
+    const g = globalThis as { __stripe?: unknown }, old = g.__stripe; g.__stripe = undefined;
+    try {
+      process.env.STRIPE_SECRET_KEY = "sk_test_x"; expect(paymentsReady()).toBe(false); expect(() => stripe()).toThrow(/not switched on/);
+      process.env.STRIPE_WEBHOOK_SECRET = "whsec_x"; expect(paymentsReady()).toBe(true);
+    } finally { delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; g.__stripe = old; }
+  });
   it("charges listing price plus 20% and pays the seller the full price", async () => {
     const { o, s } = await bought({ price: 1000 }, 2);
     expect([o.listing_cents, o.surcharge_cents, o.total_cents]).toEqual([2000, 400, 2400]);
@@ -58,7 +79,7 @@ describe("checkout", () => {
     const s = await seller(), b = await user(), l = await listing(s.id); await cart(b.id, l, 2);
     await startCheckout(b, randomUUID());
     const c = (await one(`SELECT id FROM checkouts WHERE buyer_id=$1`, [b.id])).id;
-    const ev = { id: `evt_${randomUUID()}`, type: "checkout.session.expired", data: { object: { id: "cs", metadata: { checkout_id: c } } } } as never;
+    const ev = { id: `evt_${randomUUID()}`, type: "checkout.session.expired", data: { object: { id: "cs", metadata: { app: "lootera", checkout_id: c } } } } as never;
     expect(await handleStripeEvent(ev)).toBe("processed"); expect(await handleStripeEvent(ev)).toBe("duplicate");
     expect((await one(`SELECT stock FROM listings WHERE id=$1`, [l])).stock).toBe(5);
     await pay(c);

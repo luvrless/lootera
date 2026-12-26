@@ -1,2 +1,4 @@
 import { q } from "@/server/db";
-export async function GET() { try { await q("SELECT 1"); return Response.json({ ok: true }); } catch { return Response.json({ ok: false }, { status: 503 }); } }
+import { paymentsReady } from "@/server/stripe";
+export const dynamic = "force-dynamic";
+export async function GET() { try { await q("SELECT 1"); return Response.json({ ok: true, payments: paymentsReady() }); } catch { return Response.json({ ok: false }, { status: 503 }); } }

@@ -83,6 +83,6 @@ describe("administration", () => {
 describe("stripe webhook", () => {
   it("rejects a forged signature and accepts a signed event once", async () => {
     vi.resetModules(); process.env.STRIPE_WEBHOOK_SECRET = "whsec_test"; const { setStripeForTests } = await import("../src/server/stripe"); const sdk = new Stripe("sk_test_x"); setStripeForTests(sdk); const { POST } = await import("../src/app/api/stripe/webhook/route"); const id = `evt_${randomUUID()}`, body = JSON.stringify({ id, object: "event", type: "customer.created", data: { object: {} } }); const call = (sig: string) => POST(new Request("http://x/", { method: "POST", body, headers: { "stripe-signature": sig } }));
-    expect((await call("t=1,v1=bad")).status).toBe(400); const sig = await sdk.webhooks.generateTestHeaderStringAsync({ payload: body, secret: "whsec_test" }); expect((await call(sig)).status).toBe(200); expect((await call(sig)).status).toBe(200); expect(await q(`SELECT 1 FROM stripe_events WHERE id=$1`, [id])).toHaveLength(1); delete process.env.STRIPE_WEBHOOK_SECRET;
+    expect((await call("t=1,v1=bad")).status).toBe(400); const sig = await sdk.webhooks.generateTestHeaderStringAsync({ payload: body, secret: "whsec_test" }); expect((await call(sig)).status).toBe(200); process.env.STRIPE_WEBHOOK_SECRET = "whsec_other, whsec_test"; expect((await call(sig)).status).toBe(200); expect(await q(`SELECT 1 FROM stripe_events WHERE id=$1`, [id])).toHaveLength(1); delete process.env.STRIPE_WEBHOOK_SECRET;
   });
 });

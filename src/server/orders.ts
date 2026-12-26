@@ -5,7 +5,7 @@ import { sendMail } from "./email";
 import { audit, limit } from "./guard";
 import { notify } from "./notify";
 import { settings } from "./settings";
-import { stripe, paymentsReady } from "./stripe";
+import { APP, stripe, paymentsReady } from "./stripe";
 import { computeOrderAmounts } from "../lib/money";
 import { assertTransition, type OrderStatus } from "../lib/orderState";
 import { money, minutesLabel } from "../lib/format";
@@ -84,8 +84,8 @@ export async function startCheckout(buyer: { id: string; email: string }, idempo
   const currency = orders[0].currency.toLowerCase();
   try {
     const s = await stripe().checkout.sessions.create({
-      mode: "payment", customer_email: buyer.email, client_reference_id: id, metadata: { kind: "checkout", checkout_id: id },
-      payment_intent_data: { metadata: { kind: "checkout", checkout_id: id }, transfer_group: id },
+      mode: "payment", customer_email: buyer.email, client_reference_id: id, metadata: { app: APP, kind: "checkout", checkout_id: id }, branding_settings: { display_name: "Lootera" },
+      payment_intent_data: { metadata: { app: APP, kind: "checkout", checkout_id: id }, transfer_group: id, statement_descriptor_suffix: "LOOTERA" },
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       line_items: [
         ...orders.map((o) => ({ quantity: 1, price_data: { currency, unit_amount: o.listing_cents, product_data: { name: `${o.snapshot.title}${o.quantity > 1 ? ` × ${o.quantity}` : ""}`.slice(0, 200) } } })),
@@ -378,7 +378,7 @@ export async function startDonation(user: { id: string; email: string } | null, 
   const cur = (await settings()).currency;
   const client = stripe();
   const d = (await one<{ id: string }>(`INSERT INTO donations (user_id, amount_cents, currency) VALUES ($1,$2,$3) RETURNING id`, [user?.id ?? null, cents, cur]))!;
-  const s = await client.checkout.sessions.create({ mode: "payment", submit_type: "donate", customer_email: user?.email, metadata: { kind: "donation", donation_id: d.id }, line_items: [{ quantity: 1, price_data: { currency: cur.toLowerCase(), unit_amount: cents, product_data: { name: "Donation to Lootera" } } }], success_url: `${site()}/donate?thanks=1`, cancel_url: `${site()}/donate` }, { idempotencyKey: `donation_${d.id}` });
+  const s = await client.checkout.sessions.create({ mode: "payment", submit_type: "donate", customer_email: user?.email, metadata: { app: APP, kind: "donation", donation_id: d.id }, branding_settings: { display_name: "Lootera" }, payment_intent_data: { metadata: { app: APP, kind: "donation", donation_id: d.id }, statement_descriptor_suffix: "LOOTERA" }, line_items: [{ quantity: 1, price_data: { currency: cur.toLowerCase(), unit_amount: cents, product_data: { name: "Donation to Lootera" } } }], success_url: `${site()}/donate?thanks=1`, cancel_url: `${site()}/donate` }, { idempotencyKey: `donation_${d.id}` });
   await q(`UPDATE donations SET stripe_session_id=$2 WHERE id=$1`, [d.id, s.id]);
   return s.url!;
 }
@@ -395,6 +395,8 @@ async function settleDonation(s: Stripe.Checkout.Session) {
 async function chargeback(d: Stripe.Dispute, closed: boolean) {
   const intent = typeof d.payment_intent === "string" ? d.payment_intent : d.payment_intent?.id;
   const orders = await q<Order>(`SELECT o.* FROM orders o JOIN checkouts c ON c.id=o.checkout_id WHERE c.stripe_payment_intent_id=$1`, [intent]);
+  // Not a Lootera payment: another website on the same Stripe account.
+  if (!orders.length && !(await one(`SELECT 1 FROM donations WHERE stripe_payment_intent_id=$1`, [intent]))) return;
   await audit(null, closed ? "chargeback.closed" : "chargeback.opened", ["payment", intent ?? ""], { amount_cents: d.amount, status: d.status });
   if (!closed) {
     await tx(async (c) => {
@@ -408,6 +410,7 @@ async function chargeback(d: Stripe.Dispute, closed: boolean) {
   } else if (d.status === "lost" && orders.length) await tx(async (c) => { await ledger(c, orders[0], "chargeback", null, -d.amount, d.id); });
 }
 export async function handleStripeEvent(e: Stripe.Event) {
+  if (e.type.startsWith("checkout.session.") && (e.data.object as Stripe.Checkout.Session).metadata?.app !== APP) return "ignored";
   // Claim or re-claim: an event only counts as done once processed_at is set.
   await q(`INSERT INTO stripe_events (id, type, payload) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [e.id, e.type, { object: (e.data.object as { id?: string }).id ?? null }]);
   if (await one(`SELECT 1 FROM stripe_events WHERE id=$1 AND processed_at IS NOT NULL`, [e.id])) return "duplicate";

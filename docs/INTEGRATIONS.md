@@ -7,8 +7,9 @@ Uses Checkout, and Connect with separate charges and transfers. The platform rec
 1. Finish the Stripe business profile and switch on Connect.
 2. Ask Stripe in writing whether your categories are allowed, above all game accounts, virtual currency and boosting. Close any that are not in Admin, Categories.
 3. Set `STRIPE_SECRET_KEY`.
-4. Add a webhook to `https://<domain>/api/stripe/webhook` for: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.dispute.created`, `charge.dispute.closed`, and `account.updated` from connected accounts. Set `STRIPE_WEBHOOK_SECRET`.
-5. Go through a purchase, refund and payout in test mode before using live keys.
+4. Add a webhook to `https://<domain>/api/stripe/webhook` for: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.dispute.created`, `charge.dispute.closed`. Set `STRIPE_WEBHOOK_SECRET`. Optional: a second webhook for `account.updated` from connected accounts; put both secrets in the same value, separated by a comma. Without it, a seller's status updates when they open Payouts.
+5. Payments stay closed until both values are set. The Stripe account may be shared with other websites: Lootera marks its payments with `app: lootera` and ignores the rest.
+6. Go through a purchase, refund and payout in test mode before using live keys.
 
 ## Resend
 
