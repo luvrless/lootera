@@ -1,0 +1,5 @@
+import { Bot, ChartNoAxesColumn, Package, Star, Tags, Wallet } from "lucide-react";
+import { SideNav } from "@/components/menu";
+import { one } from "@/server/db";
+import { requireSeller } from "@/server/session";
+export default async function Layout({ children }: { children: React.ReactNode }) { const u = await requireSeller(); const c = await one<{ n: number }>(`SELECT count(*) n FROM orders WHERE seller_id=$1 AND status IN ('paid','disputed')`, [u.id]); return <div className="wrap grid gap-6 py-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10"><SideNav title="Selling" items={[{ href: "/sell/dashboard", label: "Dashboard", icon: <ChartNoAxesColumn /> }, { href: "/sell/orders", label: "Orders", icon: <Package />, badge: c!.n }, { href: "/sell/listings", label: "Listings", icon: <Tags /> }, { href: "/sell/payouts", label: "Payouts", icon: <Wallet /> }, { href: "/sell/reviews", label: "Reviews", icon: <Star /> }, { href: "/sell/bot", label: "Reply bot", icon: <Bot /> }]} /><div className="min-w-0">{children}</div></div>; }

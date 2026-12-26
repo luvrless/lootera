@@ -1,0 +1,5 @@
+import Link from "next/link";
+import { reset } from "@/app/actions/auth";
+import { Form } from "@/components/form";
+export const metadata = { title: "Choose a new password" };
+export default function Page() { return <><h1 className="text-2xl font-semibold">Choose a new password</h1><p className="mt-1 mb-6 text-soft">If that address has an account, a code is on its way. Changing the password signs out every device.</p><Form action={reset} submit="Change password" size="full"><label className="block"><span className="label">Email</span><input name="email" type="email" className="field" required autoComplete="email" /></label><label className="block"><span className="label">Code</span><input name="code" inputMode="numeric" maxLength={6} className="field num tracking-widest" required autoComplete="one-time-code" /></label><label className="block"><span className="label">New password</span><input name="password" type="password" className="field" required minLength={10} autoComplete="new-password" /></label></Form><p className="mt-5 text-sm"><Link className="link" href="/forgot">Send another code</Link></p></>; }

@@ -1,0 +1,1 @@
+export function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) { return <label className="block"><span className="label">{label}</span>{children}{hint && <span className="hint block">{hint}</span>}</label>; }

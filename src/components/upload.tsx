@@ -1,0 +1,18 @@
+"use client";
+import { useRef, useState } from "react";
+import { ArrowLeft, ImagePlus, LoaderCircle, Paperclip, X } from "lucide-react";
+export async function send(file: File, scope: string, scopeId = "") {
+  const f = new FormData(); f.set("file", file); f.set("scope", scope); f.set("scope_id", scopeId);
+  const r = await fetch("/api/upload", { method: "POST", body: f }); const j = await r.json().catch(() => ({ error: "That file is too large." })); if (!r.ok) throw new Error(j.error); return j.id as string;
+}
+export function Images({ name, initial = [], max, label }: { name: string; initial?: string[]; max: number; label: string }) {
+  const [ids, set] = useState(initial), [busy, setBusy] = useState(false), [err, setErr] = useState(""); const ref = useRef<HTMLInputElement>(null);
+  const add = async (files: FileList | null) => { if (!files) return; setBusy(true); setErr(""); let cur = max === 1 ? [] : [...ids]; try { for (const x of [...files].slice(0, max - cur.length)) { cur = [...cur, await send(x, "public")]; set(cur); } } catch (e) { setErr((e as Error).message); } setBusy(false); if (ref.current) ref.current.value = ""; };
+  return <div><span className="label">{label}</span><div className="flex flex-wrap gap-2">{ids.map((id, i) => <div key={id} className="group/img relative size-24 overflow-hidden rounded-ctl border border-line"><input type="hidden" name={name} value={id} /><img src={`/api/files/${id}`} alt={`Image ${i + 1}`} className="size-full object-cover" /><button type="button" onClick={() => set(ids.filter((x) => x !== id))} aria-label={`Remove image ${i + 1}`} className="absolute top-1 right-1 grid size-6 place-items-center rounded-md bg-bg/85 hover:bg-bad-dim"><X className="size-3.5" /></button>{i > 0 && <button type="button" onClick={() => { const n = [...ids]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; set(n); }} aria-label={`Move image ${i + 1} earlier`} className="absolute bottom-1 left-1 grid size-6 place-items-center rounded-md bg-bg/85 hover:bg-raised"><ArrowLeft className="size-3.5" /></button>}</div>)}
+    {(ids.length < max || max === 1) && <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="grid size-24 place-items-center rounded-ctl border border-dashed border-line-strong text-faint hover:border-faint hover:text-ink">{busy ? <LoaderCircle className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}<span className="sr-only">Add image</span></button>}</div>
+    <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" multiple={max > 1} className="hidden" onChange={(e) => add(e.target.files)} /><p className="hint">{err ? <span className="text-bad">{err}</span> : `JPG, PNG or WebP, up to 4 MB${max > 1 ? `. ${max} at most, the first is the cover` : ""}.`}</p></div>;
+}
+export function Attach({ scope, scopeId }: { scope: string; scopeId: string }) {
+  const [f, set] = useState<{ id: string; name: string } | null>(null), [msg, setMsg] = useState("");
+  return <div className="text-sm"><input type="hidden" name="file" value={f?.id ?? ""} /><label className="btn btn-plain btn-sm cursor-pointer"><Paperclip className="size-4" />{f ? "Replace file" : "Attach image or TXT"}<input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,text/plain,.txt" onChange={async (e) => { const x = e.target.files?.[0]; if (!x) return; setMsg("Uploading"); try { set({ id: await send(x, scope, scopeId), name: x.name }); setMsg(""); } catch (er) { setMsg((er as Error).message); } }} /></label><span className="ml-3 text-soft" aria-live="polite">{msg || f?.name}</span></div>;
+}

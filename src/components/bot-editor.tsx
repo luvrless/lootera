@@ -1,0 +1,19 @@
+"use client";
+import { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { saveBot } from "@/app/actions/seller";
+import type { BotRule } from "@/server/chat";
+import { Form } from "./form";
+const T: Record<string, Omit<BotRule, "id">[]> = {
+  "Order basics": [{ trigger: "order_paid", keywords: [], once: true, reply: "Hi {buyer}, thanks for buying {product}. I have your order {order} and will deliver it as soon as I can." }, { trigger: "order_delivered", keywords: [], once: true, reply: "Your order is delivered. Please check that everything works, then confirm it. If anything is off, write here first." }],
+  "Common questions": [{ trigger: "message", keywords: ["how long", "when", "eta"], once: false, reply: "Most orders go out within the delivery time on the listing. I will write here if yours needs longer." }, { trigger: "message", keywords: ["refund", "cancel"], once: true, reply: "If I cannot deliver, you get a full refund. Tell me what is wrong and I will look at it myself." }],
+  "Trade handover": [{ trigger: "order_paid", keywords: [], once: true, reply: "Hi {buyer}. Send me your in-game name here and be ready to accept the trade. Never share your password." }],
+};
+const ID = () => crypto.randomUUID();
+export function BotEditor({ initial, enabled }: { initial: BotRule[]; enabled: boolean }) {
+  const [rs, set] = useState(initial); const up = (id: string, p: Partial<BotRule>) => set(rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
+  return <><div className="mb-5"><p className="mb-2 text-sm text-soft">Start from a template</p><div className="flex flex-wrap gap-2">{Object.entries(T).map(([n, r]) => <button key={n} type="button" className="btn btn-plain btn-sm" onClick={() => set([...rs, ...r.map((x) => ({ ...x, id: ID() }))].slice(0, 20))}><Plus className="size-4" />{n}</button>)}</div></div>
+    <Form action={saveBot} submit="Save bot" className="space-y-4"><input type="hidden" name="rules" value={JSON.stringify(rs)} /><label className="card flex items-center gap-3 p-4 font-medium"><input type="checkbox" name="enabled" defaultChecked={enabled} className="size-4 accent-accent" />Bot is on</label>
+      {rs.map((r, i) => <div key={r.id} className="card space-y-4 p-5"><div className="flex items-center justify-between"><p className="font-semibold">Rule {i + 1}</p><button type="button" className="btn btn-ghost btn-sm" onClick={() => set(rs.filter((x) => x.id !== r.id))}><Trash2 className="size-4" />Remove</button></div><div className="grid gap-4 sm:grid-cols-2"><label className="block"><span className="label">When</span><select value={r.trigger} onChange={(e) => up(r.id, { trigger: e.target.value as BotRule["trigger"] })} className="field"><option value="order_paid">An order is paid</option><option value="order_delivered">I deliver an order</option><option value="message">A message contains</option></select></label>{r.trigger === "message" && <label className="block"><span className="label">Any of these words</span><input defaultValue={r.keywords.join(", ")} onChange={(e) => up(r.id, { keywords: e.target.value.split(",").map((k) => k.trim()).filter(Boolean) })} placeholder="refund, cancel" className="field" /></label>}</div><label className="block"><span className="label">Send this</span><textarea value={r.reply} maxLength={1000} onChange={(e) => up(r.id, { reply: e.target.value })} className="field" /><span className="hint block">You can use {"{buyer} {product} {order} {seller}"}.</span></label><label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={r.once} onChange={(e) => up(r.id, { once: e.target.checked })} className="size-4 accent-accent" />Only once per order</label></div>)}
+      {rs.length < 20 && <button type="button" className="btn btn-plain w-full border-dashed" onClick={() => set([...rs, { id: ID(), trigger: "message", keywords: [], reply: "", once: false }])}><Plus className="size-4" />Add rule</button>}</Form></>;
+}

@@ -1,0 +1,12 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { Result } from "@/components/form";
+import { q, UserError } from "@/server/db";
+import { closeTicket, createTicket, memberReply, ticketFor } from "@/server/support";
+import { actor } from "@/server/session";
+import { run, str, uuid } from "./run";
+export const openTicket = async (_: Result, f: FormData) => run(async () => { const u = await actor(); const o = str(f, "order").replace(/\D/g, ""); const t = await createTicket(u, str(f, "subject"), str(f, "category"), (o ? `Order #${o}\n\n` : "") + str(f, "body")); redirect(`/support/${t.token}`); });
+export const replyTicket = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await memberReply(u, str(f, "token"), str(f, "body")); revalidatePath("/support", "layout"); });
+export const closeOwnTicket = async (_: Result, f: FormData) => run(async () => { const u = await actor(), t = await ticketFor(u.id, str(f, "token")); if (!t) throw new UserError("Conversation not found."); await closeTicket(u, t.id); redirect("/support?closed=1"); });
+export const deleteAiChat = async (_: Result, f: FormData) => run(async () => { const u = await actor(); await q(`DELETE FROM ai_conversations WHERE id=$1 AND user_id=$2`, [uuid(f, "id"), u.id]); redirect("/assistant"); });

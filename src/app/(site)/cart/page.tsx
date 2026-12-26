@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { randomUUID } from "node:crypto";
+import { ShoppingCart } from "lucide-react";
+import { checkout } from "@/app/actions/market";
+import { Form } from "@/components/form";
+import { Quantity } from "@/components/qty";
+import { Tile } from "@/components/glyph";
+import { Empty, PageHead } from "@/components/ui";
+import { q } from "@/server/db";
+import { cancelCheckout } from "@/server/orders";
+import { currentUser } from "@/server/session";
+import { settings } from "@/server/settings";
+import { paymentsReady } from "@/server/stripe";
+import { computeOrderAmounts } from "@/lib/money";
+import { minutesLabel, money } from "@/lib/format";
+export const metadata = { title: "Cart" };
+type L = { id: string; title: string; price_cents: number; currency: string; stock: number; quantity: number; seller: string; ok: boolean; delivery: string; delivery_minutes: number; hue: number; glyph: string; image: string | null };
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const u = await currentUser(), v = await searchParams;
+  if (!u) return <div className="wrap py-8"><PageHead title="Cart" /><div className="card"><Empty icon={<ShoppingCart />} title="Sign in to use your cart" action={<Link className="btn btn-primary" href="/login?next=/cart">Sign in</Link>}>Your cart follows you across devices.</Empty></div></div>;
+  if (v.cancelled && /^[0-9a-f-]{36}$/i.test(v.cancelled)) await cancelCheckout(u.id, v.cancelled).catch(() => {});
+  const rows = await q<L>(`SELECT l.id,l.title,l.price_cents,l.currency,l.stock,ci.quantity,s.username seller,(l.status='active' AND sp.status='approved' AND s.status='active') ok,l.delivery,l.delivery_minutes,c.hue,c.glyph,(SELECT file_id FROM listing_images i WHERE i.listing_id=l.id ORDER BY position LIMIT 1) image FROM cart_items ci JOIN listings l ON l.id=ci.listing_id JOIN users s ON s.id=l.seller_id JOIN seller_profiles sp ON sp.user_id=s.id JOIN categories c ON c.id=l.category_id WHERE ci.user_id=$1 ORDER BY s.username, ci.added_at`, [u.id]);
+  if (!rows.length) return <div className="wrap py-8"><PageHead title="Cart" /><div className="card"><Empty icon={<ShoppingCart />} title="Your cart is empty" action={<Link className="btn btn-primary" href="/browse">Browse the marketplace</Link>} /></div></div>;
+  const s = await settings(); const a = rows.map((r) => computeOrderAmounts(r.price_cents, r.quantity, s.service_surcharge_bps)); const sum = (k: "listingCents" | "surchargeCents" | "totalCents") => a.reduce((t, x) => t + x[k], 0), cur = rows[0].currency; const blocked = rows.some((r) => !r.ok || r.stock < r.quantity); const sellers = [...new Set(rows.map((r) => r.seller))];
+  return <div className="wrap py-8"><PageHead title="Cart" />{v.cancelled && <p className="mb-5 rounded-ctl bg-raised px-4 py-3 text-sm">Payment cancelled. Nothing was charged and your cart is still here.</p>}<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"><div className="space-y-4">{sellers.map((n) => <section key={n} className="card overflow-hidden"><h2 className="border-b border-line px-4 py-3 text-sm font-medium tracking-normal">Sold by <Link className="link" href={`/seller/${n}`}>{n}</Link></h2><ul className="divide-y divide-line">{rows.filter((r) => r.seller === n).map((r) => <li key={r.id} className="flex flex-wrap items-center gap-4 p-4">{r.image ? <img src={`/api/files/${r.image}`} alt="" className="size-16 rounded-ctl object-cover" /> : <Tile hue={r.hue} glyph={r.glyph} className="size-16 rounded-ctl" size="w-3/5" />}<div className="min-w-40 flex-1"><Link href={`/listing/${r.id}`} className="font-medium hover:underline">{r.title}</Link><p className="text-sm text-faint">{r.delivery === "instant" ? "Instant delivery" : `Delivery within ${minutesLabel(r.delivery_minutes)}`}</p>{!r.ok ? <p className="text-sm text-bad">No longer available. Remove it to continue.</p> : r.stock < r.quantity && <p className="text-sm text-bad">{r.stock ? `Only ${r.stock} left` : "Sold out"}</p>}</div><Quantity listing={r.id} value={r.quantity} max={r.stock} /><p className="num w-24 text-right font-semibold">{money(r.price_cents * r.quantity, r.currency)}</p></li>)}</ul></section>)}</div>
+    <aside className="card p-5 lg:sticky lg:top-24"><h2 className="font-semibold">Order summary</h2><dl className="num mt-4 space-y-2 text-sm"><div className="flex justify-between text-soft"><dt>Products</dt><dd>{money(sum("listingCents"), cur)}</dd></div><div className="flex justify-between text-soft"><dt>Lootera service fee ({s.service_surcharge_bps / 100}%)</dt><dd>{money(sum("surchargeCents"), cur)}</dd></div><div className="flex justify-between border-t border-line pt-3 text-lg font-semibold"><dt>Total</dt><dd>{money(sum("totalCents"), cur)}</dd></div></dl>
+      <div className="mt-5">{paymentsReady() ? <Form action={checkout} submit="Continue to payment" size="full" disabled={blocked}><input type="hidden" name="key" value={randomUUID()} /><label className="flex items-start gap-3 text-sm text-soft"><input type="checkbox" name="terms" required className="mt-0.5 size-4 accent-accent" /><span>I accept the <Link className="link" href="/legal/buyer-protection">buyer protection</Link> and <Link className="link" href="/legal/refunds">refund</Link> terms, and ask for delivery to start right away.</span></label></Form> : <p className="rounded-ctl bg-warn-dim px-4 py-3 text-sm text-warn">Payments are not switched on yet, so checkout is closed. Your cart is saved.</p>}</div><p className="mt-4 text-[13px] text-faint">You pay on Stripe&apos;s secure page. Lootera never sees your card number.</p></aside></div></div>;
+}

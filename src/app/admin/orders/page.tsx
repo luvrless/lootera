@@ -1,0 +1,10 @@
+import Link from "next/link";
+import { Find, Table } from "@/components/admin";
+import { Tabs } from "@/components/order-list";
+import { Empty, PageHead, Status } from "@/components/ui";
+import { dateTime, money } from "@/lib/format";
+import { q } from "@/server/db";
+import { requireStaff } from "@/server/session";
+export const metadata = { title: "Orders" };
+const T: [string, string][] = [["", "All"], ["paid", "Awaiting delivery"], ["delivered", "Delivered"], ["completed", "Completed"], ["disputed", "Disputed"], ["refunded", "Refunded"]];
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) { await requireStaff("orders.view"); const v = await searchParams, s = T.some(([k]) => k === v.status) ? v.status : "", f = (v.q ?? "").trim().replace(/^#/, ""); const rows = await q<{ number: number; title: string; status: string; total_cents: number; currency: string; at: Date; buyer: string; seller: string }>(`SELECT o.number,o.snapshot->>'title' title,o.status,o.total_cents,o.currency,COALESCE(o.paid_at,o.created_at) at,b.username buyer,s.username seller FROM orders o JOIN users b ON b.id=o.buyer_id JOIN users s ON s.id=o.seller_id WHERE ($1='' OR o.number::text=$1 OR b.username=$1 OR s.username=$1) AND ($2='' OR o.status::text=$2) ORDER BY o.number DESC LIMIT 150`, [f, s ?? ""]); return <><PageHead title="Orders"><Find value={f} placeholder="Order number or username" hidden={{ status: s ?? "" }} /></PageHead><Tabs base="/admin/orders" value={s ?? ""} items={T} /><div className="card overflow-hidden">{rows.length ? <Table head={["Order", "Buyer", "Seller", "Status", "Date", "Total"]} right={[5]}>{rows.map((o) => <tr key={o.number}><td><Link className="hover:underline" href={`/admin/orders/${o.number}`}><span className="text-faint">#{o.number}</span> {o.title}</Link></td><td>{o.buyer}</td><td>{o.seller}</td><td><Status s={o.status} /></td><td className="whitespace-nowrap text-soft">{dateTime(o.at)}</td><td className="text-right font-medium">{money(o.total_cents, o.currency)}</td></tr>)}</Table> : <Empty title="No orders match" />}</div></>; }

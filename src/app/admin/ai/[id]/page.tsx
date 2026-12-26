@@ -1,0 +1,14 @@
+import { notFound } from "next/navigation";
+import { aiMode, aiReply } from "@/app/actions/admin";
+import { Form } from "@/components/form";
+import { Markdown } from "@/components/markdown";
+import { Refresher } from "@/components/refresher";
+import { PageHead, Section, Status } from "@/components/ui";
+import { dateTime } from "@/lib/format";
+import { aiMessages } from "@/server/ai";
+import { one } from "@/server/db";
+import { audit } from "@/server/guard";
+import { requireStaff } from "@/server/session";
+export const metadata = { title: "Assistant chat" };
+export default async function Page({ params }: { params: Promise<{ id: string }> }) { const me = await requireStaff("ai.manage"), { id } = await params; const c = /^[0-9a-f-]{36}$/i.test(id) ? await one<{ title: string; mode: string; username: string }>(`SELECT c.title,c.mode,u.username FROM ai_conversations c JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.scope='member'`, [id]) : null; if (!c) notFound(); if (!(await one(`SELECT 1 FROM audit_log WHERE actor_id=$1 AND action='ai.viewed' AND target_id=$2 AND created_at>now()-interval '1 hour'`, [me.id, id]))) await audit(me, "ai.viewed", ["ai_conversation", id]); const ms = await aiMessages(id); const M = ({ m, l }: { m: string; l: string }) => <Form action={aiMode} submit={l} tone="plain" size="sm" className=""><input type="hidden" name="id" value={id} /><input type="hidden" name="mode" value={m} /></Form>;
+  return <><PageHead crumbs={[["Assistant", "/admin/ai"], [c.username, ""]]} title={c.title}><Status s={c.mode} label={{ ai: "Assistant answers", paused: "Paused", staff: "Staff answers", closed: "Closed" }[c.mode]} /></PageHead><div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="card"><ol className="space-y-5 p-5">{ms.map((m) => <li key={m.id}><p className="text-sm"><span className={`font-semibold ${m.role === "staff" ? "text-accent" : ""}`}>{m.role === "user" ? c.username : m.role === "staff" ? m.author : m.role === "system" ? "System" : "Assistant"}</span> <span className="num text-faint">{dateTime(m.created_at)}</span></p><div className="mt-1">{m.role === "assistant" ? <Markdown text={m.body} /> : <p className="whitespace-pre-wrap">{m.body}</p>}</div></li>)}</ol>{c.mode !== "closed" && <div className="border-t border-line p-5"><Form action={aiReply} submit="Reply as staff" reset className="space-y-3"><input type="hidden" name="id" value={id} /><textarea name="body" required maxLength={4000} aria-label="Reply" className="field" /></Form></div>}</div><Section title="Who answers"><div className="flex flex-col items-start gap-2 p-5">{c.mode !== "staff" && <M m="staff" l="Take over" />}{c.mode !== "ai" && <M m="ai" l="Hand back to the assistant" />}{c.mode === "ai" && <M m="paused" l="Pause the assistant" />}{c.mode !== "closed" && <M m="closed" l="Close chat" />}</div></Section></div><Refresher ms={6000} /></>; }

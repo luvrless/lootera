@@ -1,0 +1,1 @@
+export default function Page() { return <div className="py-20 text-center"><h1 className="text-2xl font-semibold">Your role does not include this page</h1><p className="mt-2 text-soft">Ask the founder if you need access. Pick another section from the menu.</p></div>; }

@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound() { return <main className="wrap grid min-h-[70vh] place-items-center text-center"><div><h1 className="text-3xl font-semibold">This page is not here</h1><p className="mt-2 text-soft">The link may be old, or the listing was taken down.</p><Link href="/browse" className="btn btn-primary mt-6">Browse the marketplace</Link></div></main>; }

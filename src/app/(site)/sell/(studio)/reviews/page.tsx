@@ -1,0 +1,9 @@
+import { replyReview } from "@/app/actions/seller";
+import { Form } from "@/components/form";
+import { Empty, PageHead, Stars } from "@/components/ui";
+import { sellerStats } from "@/server/catalog";
+import { q } from "@/server/db";
+import { requireSeller } from "@/server/session";
+import { day } from "@/lib/format";
+export const metadata = { title: "Reviews" };
+export default async function Page() { const u = await requireSeller(); const [st, rows] = await Promise.all([sellerStats(u.id), q<{ id: string; rating: number; body: string | null; reply: string | null; created_at: Date; username: string; title: string }>(`SELECT r.id,r.rating,r.body,r.reply,r.created_at,b.username,o.snapshot->>'title' title FROM reviews r JOIN users b ON b.id=r.buyer_id JOIN orders o ON o.id=r.order_id WHERE r.seller_id=$1 AND NOT r.hidden ORDER BY r.created_at DESC LIMIT 100`, [u.id])]); return <><PageHead title="Reviews" sub={<Stars value={st.rating} count={st.reviews} />} /><div className="card">{rows.length ? <ul className="divide-y divide-line">{rows.map((r) => <li key={r.id} className="p-5"><div className="flex justify-between gap-4"><p className="font-medium">{r.username} <span className="font-normal text-faint">on {r.title}, {day(r.created_at)}</span></p><Stars value={r.rating} /></div>{r.body && <p className="mt-2 whitespace-pre-wrap">{r.body}</p>}{r.reply ? <p className="mt-3 rounded-ctl bg-raised px-4 py-3 text-sm"><span className="font-medium">Your reply: </span>{r.reply}</p> : <details className="mt-2"><summary className="text-sm text-accent">Reply</summary><Form action={replyReview} submit="Post reply" tone="plain" size="sm" className="mt-3 space-y-3"><input type="hidden" name="id" value={r.id} /><textarea name="reply" aria-label="Reply" required maxLength={1000} className="field" /></Form></details>}</li>)}</ul> : <Empty title="No reviews yet">Buyers can review you after an order completes.</Empty>}</div></>; }

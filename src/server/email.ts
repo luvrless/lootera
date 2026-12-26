@@ -30,7 +30,7 @@ ${m.button ? `<p style="margin:0 0 18px"><a href="${esc(href)}" style="display:i
 ${m.note ? `<p style="margin:0;color:#5b656e;font-size:13px">${esc(m.note)}</p>` : ""}
 </td></tr><tr><td style="padding:18px 28px;color:#6b757d;font-size:12px">Lootera, digital goods marketplace. This message is about your account or an order.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [m.heading, "", m.intro, m.code && `\nCode: ${m.code}`, m.quote && `\n${m.quote}`, ...(m.rows ?? []).map(([a, b]) => `${a}: ${b}`), m.total && `${m.total[0]}: ${m.total[1]}`, href && `\n${m.button!.label}: ${href}`, m.note && `\n${m.note}`].filter((x) => x !== undefined && x !== false).join("\n");
+  const text = [m.heading, "", m.intro, m.code && `\nCode: ${m.code}`, m.quote && `\n${m.quote}`, ...(m.rows ?? []).map(([a, b]) => `${a}: ${b}`), m.total && `${m.total[0]}: ${m.total[1]}`, href && `\n${m.button!.label}: ${href}`, m.note && `\n${m.note}`].filter((x) => typeof x === "string").join("\n");
   return { html, text };
 }
 

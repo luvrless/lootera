@@ -1,0 +1,10 @@
+import Link from "next/link";
+import { Table } from "@/components/admin";
+import { Tabs } from "@/components/order-list";
+import { Empty, PageHead, Status } from "@/components/ui";
+import { ago } from "@/lib/format";
+import { q } from "@/server/db";
+import { requireStaff } from "@/server/session";
+import { TICKET_CATEGORIES } from "@/server/support";
+export const metadata = { title: "Support" };
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) { const u = await requireStaff("support.manage"), s = (await searchParams).status ?? "", ok = ["mine", "escalated", "closed"].includes(s) ? s : ""; const rows = await q<{ id: string; number: number; subject: string; category: string; priority: string; status: string; updated_at: Date; username: string; assignee: string | null }>(`SELECT t.*,u.username,a.username assignee FROM support_tickets t JOIN users u ON u.id=t.user_id LEFT JOIN users a ON a.id=t.assigned_to WHERE CASE $1 WHEN 'mine' THEN t.assigned_to=$2 AND t.status<>'closed' WHEN 'escalated' THEN t.status='escalated' WHEN 'closed' THEN t.status='closed' ELSE t.status<>'closed' END ORDER BY t.status='closed', array_position(ARRAY['urgent','high','normal','low'],t.priority), t.updated_at LIMIT 200`, [ok, u.id]); return <><PageHead title="Support" /><Tabs base="/admin/support" value={ok} items={[["", "Open"], ["mine", "Assigned to me"], ["escalated", "Escalated"], ["closed", "Closed"]]} /><div className="card overflow-hidden">{rows.length ? <Table head={["Request", "Member", "Topic", "Priority", "Status", "Assigned", "Updated"]}>{rows.map((t) => <tr key={t.id}><td><Link className="font-medium hover:underline" href={`/admin/support/${t.id}`}>#{t.number} {t.subject}</Link></td><td>{t.username}</td><td className="whitespace-nowrap">{TICKET_CATEGORIES[t.category as "other"]}</td><td><Status s={t.priority} /></td><td><Status s={t.status} /></td><td>{t.assignee ?? <span className="text-faint">Nobody</span>}</td><td className="whitespace-nowrap">{ago(t.updated_at)}</td></tr>)}</Table> : <Empty title="No requests here" />}</div></>; }

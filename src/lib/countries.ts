@@ -1,0 +1,1 @@
+export const COUNTRIES = "AT,AU,BE,BG,CA,CH,CY,CZ,DE,DK,EE,ES,FI,FR,GB,GR,HR,HU,IE,IT,JP,LT,LU,LV,MT,NL,NO,NZ,PL,PT,RO,SE,SG,SI,SK,US".split(",").map((c) => [c, new Intl.DisplayNames("en", { type: "region" }).of(c)!] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
