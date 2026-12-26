@@ -4,6 +4,7 @@ import { redirect } from "../lib/go";
 import { COOKIE_DOMAIN, SUBDOMAINS } from "../lib/sites";
 import { one, q, UserError } from "./db";
 import { mac, token } from "./crypto";
+import { settings } from "./settings";
 import { hasPermission, isStaff, type Permission } from "../lib/permissions";
 
 export type User = {
@@ -44,6 +45,11 @@ export async function endSession() {
   if (t) await q(`UPDATE sessions SET revoked_at = now() WHERE token_hash = $1`, [mac("session:" + t)]);
   jar.set(COOKIE, "", { ...base, maxAge: 0 });
 }
+/** Role behind a session cookie, for the gate in front of every request. */
+export async function sessionRole(get: (name: string) => string | undefined) {
+  const t = get(COOKIE);
+  return t ? (await one<{ role: string }>(`SELECT u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`, [mac("session:" + t)]))?.role ?? null : null;
+}
 export const currentUser = cache(async (): Promise<User | null> => {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
@@ -74,10 +80,11 @@ export async function requireStaff(p?: Permission): Promise<User> {
   if (p && !hasPermission(u, p)) redirect("/admin/no-access");
   return u;
 }
-/** For actions and API routes: throws instead of redirecting. */
-export async function actor(): Promise<User> {
+/** For actions and API routes: throws instead of redirecting. Before launch only the founder may act, except where `beforeLaunch` is set. */
+export async function actor(beforeLaunch = false): Promise<User> {
   const u = await currentUser();
   if (!u) throw new UserError("Your session has ended. Sign in again.");
+  if (!beforeLaunch && u.role !== "founder" && (await settings()).coming_soon) throw new UserError("Lootera is not open yet.");
   if (!u.email_verified_at) throw new UserError("Verify your email address first.");
   return u;
 }

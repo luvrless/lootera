@@ -63,7 +63,7 @@ export async function saveCategory(by: Staff, id: string | null, c: { name: stri
 /* Settings ------------------------------------------------------------------------------ */
 const RULES: { [K in keyof Settings]?: (v: unknown) => boolean } = {
   service_surcharge_bps: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 5000, order_confirmation_hours: (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 720, release_delay_hours: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 720, min_seller_age: (v) => Number.isInteger(v) && (v as number) >= 16 && (v as number) <= 30,
-  checkout_expiry_minutes: (v) => Number.isInteger(v) && (v as number) >= 31 && (v as number) <= 1440, maintenance_mode: (v) => typeof v === "boolean", signups_open: (v) => typeof v === "boolean", direct_payments: (v) => typeof v === "boolean", ai_enabled: (v) => typeof v === "boolean", ai_model: (v) => typeof v === "string" && /^[\w.-]{3,60}$/.test(v), announcement: (v) => typeof v === "string" && v.length <= 200,
+  checkout_expiry_minutes: (v) => Number.isInteger(v) && (v as number) >= 31 && (v as number) <= 1440, maintenance_mode: (v) => typeof v === "boolean", signups_open: (v) => typeof v === "boolean", direct_payments: (v) => typeof v === "boolean", coming_soon: (v) => typeof v === "boolean", ai_enabled: (v) => typeof v === "boolean", ai_model: (v) => typeof v === "string" && /^[\w.-]{3,60}$/.test(v), announcement: (v) => typeof v === "string" && v.length <= 200,
 };
 export async function saveSettings(by: Staff, input: Partial<Record<keyof Settings, unknown>>) {
   const now = await settings(true); const changed: Record<string, unknown> = {};

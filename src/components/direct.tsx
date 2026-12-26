@@ -1,4 +1,4 @@
-import { ExternalLink, HandCoins, TriangleAlert } from "lucide-react";
+import { ExternalLink, HandCoins, TriangleAlert, Wallet } from "lucide-react";
 import { cancelUnpaid, paidDirect } from "@/app/actions/market";
 import { cancelSale, paymentArrived, paymentMissing } from "@/app/actions/seller";
 import { dateTime, money } from "@/lib/format";
@@ -6,7 +6,7 @@ import { PAY_LABEL } from "@/lib/pay";
 import { orderPayTo } from "@/server/direct";
 import type { Order } from "@/server/orders";
 import { payMode } from "@/server/paymode";
-import { CheckoutWindow } from "./checkout-window";
+import { Window } from "./window";
 import { Arrived, CopyButton } from "./copy";
 import { Form } from "./form";
 import { Field, Section } from "./ui";
@@ -25,13 +25,13 @@ export function PayPanel({ o, other }: { o: Order; other: string }) {
   return <Section title={`Pay ${other} ${total}`}><div className="space-y-5 p-4 sm:p-5">
     {o.pay_rejected_at && <p className="rounded-ctl bg-bad-dim px-4 py-3 text-sm text-bad">{other} did not find your payment. Check where it went, then mark it as paid again. If you did pay, report a problem below.</p>}
     <p className="text-sm text-soft">You pay the seller directly{o.pay_by && <>, before <b className="text-ink">{dateTime(o.pay_by)}</b></>}. <b className="text-ink">Lootera does not hold this money and cannot refund it.</b></p>
-    <CheckoutWindow title="Checkout" start={fresh}><div className="space-y-5">
+    <Window title="Checkout" label={<><Wallet className="size-5" aria-hidden />Pay now</>} start={fresh}><div className="space-y-5">
       <div className="text-center"><p className="text-sm text-soft">{o.snapshot.title}{o.quantity > 1 && `, ${o.quantity} pieces`}</p><p className="num mt-1 text-4xl font-bold">{total}</p><p className="mt-1 text-sm text-faint">to {other}</p></div>
       <div className="grid gap-2"><Line label="Amount" value={total} copy={(o.total_cents / 100).toFixed(2)} /><Line label="Reference, add it to your payment" value={`Lootera ${o.number}`} /></div>
       <div className="space-y-2">{m.map((x) => <a key={x.kind} className="btn btn-primary btn-lg w-full" href={`/api/pay/${o.number}/${x.kind}`} target="_blank" rel="noreferrer noopener">Pay with {PAY_LABEL[x.kind]}<ExternalLink className="size-4" aria-hidden /></a>)}</div>
       <p className="text-[13px] text-faint">Only pay if you trust this seller, and use a method with its own buyer protection where you can.</p>
       <div className="border-t border-line pt-5"><Form action={paidDirect} submit="I have paid" tone="plain" size="full" confirm={`Did you send ${total} to ${other}? The seller will check that it arrived.`}><input type="hidden" name="order" value={o.id} />{m.length > 1 ? <Field label="How you paid"><select name="kind" required className="field">{m.map((x) => <option key={x.kind} value={x.kind}>{PAY_LABEL[x.kind]}</option>)}</select></Field> : <input type="hidden" name="kind" value={m[0]?.kind} />}<Field label="Transaction number (optional)"><input name="reference" maxLength={80} autoComplete="off" className="field" /></Field></Form></div>
-    </div></CheckoutWindow>
+    </div></Window>
     <Form action={cancelUnpaid} submit="Cancel this order" tone="ghost" size="sm" className="" confirm="Cancel this order? Only do this if you have not paid."><input type="hidden" name="order" value={o.id} /></Form></div></Section>;
 }
 export function CheckPanel({ o, other }: { o: Order; other: string }) {

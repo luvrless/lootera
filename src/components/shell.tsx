@@ -6,6 +6,7 @@ import { one, q } from "@/server/db";
 import { currentUser, type User } from "@/server/session";
 import { payMode } from "@/server/paymode";
 import { settings } from "@/server/settings";
+import { AccountMenu } from "./account-menu";
 import { Logo, Tile } from "./glyph";
 import { Caret, Menu, MenuLink } from "./menu";
 import { SearchBox } from "./search-box";
@@ -33,10 +34,9 @@ export async function Header({ search = true }: { search?: boolean }) {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/cart" aria-label={`Cart, ${c?.cart ?? 0} items`} className="btn btn-icon relative"><ShoppingCart className="size-5" /><Count n={c?.cart ?? 0} /></Link>
           {u ? <><Link href="/account/notifications" aria-label={`Notifications, ${c!.unread} unread`} className="btn btn-icon relative"><Bell className="size-5" /><Count n={c!.unread} /></Link><UserMenu u={u} /></>
-            : <><Link href="/login" className="btn btn-ghost hidden sm:inline-flex">Sign in</Link><Link href="/signup" className="btn btn-primary">Sign up</Link></>}
+            : <AccountMenu />}
           <Menu label="Main menu" className="!static lg:hidden" panel="inset-x-3 top-full max-h-[calc(100dvh-88px)] !overflow-y-auto px-1.5 sm:left-auto sm:w-[380px]" summary={<span className="btn btn-icon group-open/menu:bg-raised group-open/menu:text-ink"><Burger className="size-5" aria-hidden /></span>}>
             <Part title="Browse"><Games games={games} /></Part><Part title="Sell"><Rows items={sell} /></Part><Part title="Help"><Rows items={HELP} /></Part>
-            {!u && <Link href="/login" className="btn btn-ghost my-1.5 w-full sm:hidden">Sign in</Link>}
           </Menu>
         </div>
       </div>

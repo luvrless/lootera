@@ -84,3 +84,13 @@
 .skeleton { background: var(--color-raised); animation: pulse 1.4s ease-in-out infinite; border-radius: 8px; }
 @keyframes pulse { 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* The list behind every selection box, see select-menus.tsx. */
+.select-list { position: fixed; inset: auto; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--color-raised); color: var(--color-ink); box-shadow: 0 18px 44px rgb(0 0 0 / .5); outline: none; }
+.select-item { display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 9px; text-align: left; font-size: 14px; line-height: 1.35; }
+.select-item:focus { background: var(--color-line); outline: none; }
+.select-item[aria-selected="true"] { color: var(--color-accent); font-weight: 600; }
+.select-item[aria-selected="true"]::after { content: ""; flex: none; width: 11px; height: 6px; margin-bottom: 4px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.select-item:disabled { color: var(--color-faint); cursor: default; }
+.select-group { padding: 10px 12px 4px; font-size: 13px; color: var(--color-faint); }
+select[data-open] { border-color: var(--color-accent); }
+@media (pointer: coarse) { .select-item { min-height: 46px; font-size: 16px; } }
