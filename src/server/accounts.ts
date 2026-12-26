@@ -142,8 +142,8 @@ export async function secondFactor(userId: string, code: string, client: Client)
   }
   await completeLogin(userId, client);
 }
-async function securityMail(userId: string, template: string, heading: string, intro: string, rows?: [string, string][]) {
-  const content: Mail = { subject: `${heading} on your Lootera account`, heading, intro, rows, button: { label: "Review security", href: "/account/security" }, note: "If you did not do this, reset your password and contact support." };
+export async function securityMail(userId: string, template: string, heading: string, intro: string, rows?: [string, string][], note = "If you did not do this, reset your password and contact support.") {
+  const content: Mail = { subject: `${heading} on your Lootera account`, heading, intro, rows, button: { label: "Review security", href: "/account/security" }, note };
   await notify(userId, "security", heading, intro, "/account/security", { template, content });
 }
 
@@ -233,12 +233,13 @@ export async function deleteAccount(user: { id: string; role: string; email: str
     await q(`DELETE FROM ai_conversations WHERE user_id=$1`, [user.id], c);
     await q(`DELETE FROM login_events WHERE user_id=$1`, [user.id], c);
     await q(`DELETE FROM recovery_codes WHERE user_id=$1`, [user.id], c);
+    await q(`DELETE FROM passkeys WHERE user_id=$1`, [user.id], c);
     await audit(user, "account.deleted", ["user", user.id], {}, c);
   });
 }
 /** Everything we hold about a member that belongs to them. Never includes other people's private data. */
 export async function exportData(userId: string) {
-  const [profile, logins, orders, sales, reviews, notifications, agreements, donations] = await Promise.all([
+  const [profile, logins, orders, sales, reviews, notifications, agreements, donations, passkeys] = await Promise.all([
     one(`SELECT username, email, email_verified_at, bio, role, created_at, last_login_at, notify FROM users WHERE id=$1`, [userId]),
     q(`SELECT success, reason, host(ip) ip, user_agent, created_at FROM login_events WHERE user_id=$1 ORDER BY id DESC LIMIT 1000`, [userId]),
     q(`SELECT number, snapshot->>'title' item, quantity, listing_cents, surcharge_cents, total_cents, refunded_cents, currency, status, created_at FROM orders WHERE buyer_id=$1 ORDER BY number`, [userId]),
@@ -247,6 +248,7 @@ export async function exportData(userId: string) {
     q(`SELECT kind, title, body, created_at FROM notifications WHERE user_id=$1 ORDER BY id DESC LIMIT 1000`, [userId]),
     q(`SELECT agreement, version, accepted_at FROM agreement_acceptances WHERE user_id=$1`, [userId]),
     q(`SELECT amount_cents, currency, status, created_at FROM donations WHERE user_id=$1`, [userId]),
+    q(`SELECT name, created_at, last_used_at FROM passkeys WHERE user_id=$1 ORDER BY created_at`, [userId]),
   ]);
-  return { exported_at: new Date().toISOString(), profile, logins, purchases: orders, sales, reviews, notifications, agreements, donations };
+  return { exported_at: new Date().toISOString(), profile, logins, purchases: orders, sales, reviews, notifications, agreements, donations, passkeys };
 }

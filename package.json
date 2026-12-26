@@ -20,6 +20,8 @@
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^6.0.0",
     "@fontsource/lilita-one": "^6.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
