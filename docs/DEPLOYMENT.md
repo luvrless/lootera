@@ -1,6 +1,6 @@
 # Deployment
 
-The setup in this repository is for Cloudflare: a small Worker (`cloudflare/worker.ts`) in front of one container (`Dockerfile`) that runs the Next.js server. It has not been deployed yet.
+The setup in this repository is for Cloudflare: a small Worker (`cloudflare/worker.ts`) in front of one container (`Dockerfile`) that runs the Next.js server. It is live at lootera.shop.
 
 Cloudflare Containers need the **Workers Paid plan**, and lootera.shop must be a zone in the same Cloudflare account.
 
@@ -29,4 +29,8 @@ Any host that runs Node works. Build with `npm run build`, start with `npm start
 
 ## Founder account
 
-Set `FOUNDER_USERNAME`, `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` (12 characters or more) for one run of `npm run bootstrap:founder`, then remove them. It is safe to rerun and never promotes an account that already exists. The username is public, the email is not. Turn on two-factor straight after signing in.
+Set `FOUNDER_USERNAME`, `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` (12 characters or more) for one run of `npm run bootstrap:founder`, then remove them. It is safe to rerun and never promotes an account that already exists unless you ask for it.
+
+If you already signed up on the site, confirm your email there first. Then run the script once with `FOUNDER_PROMOTE=yes`, `FOUNDER_USERNAME` and `FOUNDER_EMAIL`. Both must match your account, and no password is needed.
+
+The username is public, the email is not. Turn on two-factor straight after signing in.

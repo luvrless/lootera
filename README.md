@@ -1,5 +1,3 @@
-![Lootera](public/brand/banner.png)
-
 # Lootera
 
 A marketplace for digital goods from independent sellers. Buyers pay through Stripe, the money is held until the order is settled, and staff decide disputes.

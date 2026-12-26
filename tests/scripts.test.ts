@@ -12,6 +12,12 @@ describe("founder bootstrap", () => {
     await expect(bootstrap({ ...env, FOUNDER_PASSWORD: "short" })).rejects.toThrow(/12/); await sql(DATABASE_URL, `INSERT INTO users (username,email,password_hash) VALUES ('someone','boss@example.test','x')`); await expect(bootstrap(env)).rejects.toThrow(/already uses/); expect((await sql(DATABASE_URL, `SELECT role FROM users WHERE username='someone'`))[0].role).toBe("customer");
     await sql(DATABASE_URL, `DELETE FROM users`); expect(await bootstrap(env)).toBe("created"); expect(await bootstrap({ ...env, FOUNDER_USERNAME: "other", FOUNDER_EMAIL: "other@example.test" })).toBe("exists"); const u = await sql(DATABASE_URL, `SELECT role, password_hash FROM users`); expect(u).toHaveLength(1); expect(u[0].password_hash).toMatch(/^\$argon2id\$/);
   });
+  it("promotes the owner's own account only when asked and only with a confirmed email", async () => {
+    const DATABASE_URL = await fresh("promote"); await migrate(DATABASE_URL, () => {}); const env = { DATABASE_URL, FOUNDER_USERNAME: "owner", FOUNDER_EMAIL: "Owner@Example.test", FOUNDER_PROMOTE: "yes" };
+    await sql(DATABASE_URL, `INSERT INTO users (username,email,password_hash) VALUES ('owner','owner@example.test','x'),('other','other@example.test','x')`); await expect(bootstrap(env)).rejects.toThrow(/confirmed email/);
+    await sql(DATABASE_URL, `UPDATE users SET email_verified_at=now()`); await expect(bootstrap({ ...env, FOUNDER_USERNAME: "other" })).rejects.toThrow(/Nothing was changed/); expect(await bootstrap(env)).toBe("promoted"); expect(await bootstrap(env)).toBe("exists");
+    expect(await sql(DATABASE_URL, `SELECT username FROM users WHERE role='founder'`)).toEqual([{ username: "owner" }]); expect(await sql(DATABASE_URL, `SELECT 1 FROM audit_log WHERE action='founder.promote'`)).toHaveLength(1);
+  });
 });
 describe("backup", () => {
   it("copies and verifies, stays rerunnable, and refuses a live or identical target", async () => {

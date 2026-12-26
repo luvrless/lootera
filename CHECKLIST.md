@@ -27,7 +27,7 @@ Ticked means built and tested on a local database. "Browser" means it was also u
 - [ ] A real answer from DeepSeek
 - [ ] Founder account on the live database
 - [ ] Supabase backup project and a scheduled backup
-- [ ] Cloudflare deployment, domain and scheduled jobs
+- [x] Cloudflare deployment, domain and scheduled jobs
 - [ ] Stripe approval for the product categories
 - [ ] Legal review of the policies
 - [ ] Product variations, video attachments, object storage for uploads

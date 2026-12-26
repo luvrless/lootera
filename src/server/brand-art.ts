@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse, type Font } from "opentype.js/dist/opentype.mjs";
 import sharp from "sharp";
-/** Lootera artwork, drawn as SVG: chunky lettering cut out like a sticker, a sleeping cat, and a plugin-style card. */
+/** Lootera artwork, drawn as SVG: chunky lettering cut out like a sticker, and a sleeping cat. */
 export const C = { char: "#282726", char2: "#3d3936", pink: "#eb7396", pink2: "#f4abc4", white: "#ffffff", bg: "#1b1a19", gold: "#f3b130", gold2: "#dca455" };
 const load = (f: string): Font => { const b = readFileSync(join(process.cwd(), "assets", "fonts", f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 let fonts: { fat: Font; sans: Font } | null = null;
@@ -54,15 +54,9 @@ export const box: Shape = { cut: `<path d="M20 30L104 4L166 50L150 146L74 172L6 
 export const pad: Shape = (() => { const d = "M58 14H152C190 14 204 60 208 100C211 136 174 142 158 116L146 98H64L52 116C36 142 -1 136 2 100C6 60 20 14 58 14Z"; return { cut: `<path d="${d}"/>`, art: `<path d="${d}" fill="${C.char}"/><path d="M52 46H66V32H80V46H94V60H80V74H66V60H52Z" fill="#fff"/><circle cx="138" cy="62" r="9" fill="${C.pink}"/><circle cx="160" cy="44" r="9" fill="${C.pink2}"/>` }; })();
 const HEART = "M50 92C20 68 2 48 4 26C6 6 34 -2 50 20C66 -2 94 6 96 26C98 48 80 68 50 92Z";
 export const heart = (fill: string): Shape => ({ cut: `<path d="${HEART}"/>`, art: `<path d="${HEART}" fill="${fill}"/>` });
-/** The "plugin card" with its switch on. */
-export function card(title: string, body: string, w: number, size = 34, lines = 3): Shape & { h: number } {
-  const f = font().sans, p = size * 1.25, text = wrap(f, body, size * 0.82, w - p * 2, lines), h = p * 2.5 + size * 0.9 + text.length * size * 1.16, sw = size * 2.5, sh = size * 1.45, sx = w - p - sw, sy = p * 0.95;
-  const head = wrap(f, title, size, sx - p * 1.5, 1)[0] ?? "";
-  return { h, cut: `<rect width="${w}" height="${h}" rx="${size * 1.1}"/>`, art: `<rect width="${w}" height="${h}" rx="${size * 1.1}" fill="${C.char}"/><path d="${path(f, head, p, p * 0.95 + size, size)}" fill="#fff"/><rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${sh / 2}" fill="${C.pink}"/><circle cx="${sx + sw - sh / 2}" cy="${sy + sh / 2}" r="${sh * 0.39}" fill="#fff"/><path d="M${sx + sw - sh / 2 - sh * 0.17} ${sy + sh / 2 + sh * 0.01}l${sh * 0.12} ${sh * 0.12}l${sh * 0.22} -${sh * 0.23}" fill="none" stroke="${C.pink}" stroke-width="${sh * 0.09}"/>${text.map((l, i) => `<path d="${path(f, l, p, p * 1.7 + size * 2 + i * size * 1.16, size * 0.82)}" fill="#c9c4c0"/>`).join("")}` };
-}
 export function banner(bg = "") {
-  const top = bouncy("Lootera", 250, 640, 400, "pc"), low = bouncy(".shop", 960, 960, 400, "pp"), k = card("payment hold", "Keeps your money safe until you say the order arrived", 560, 44);
-  const s = sticker([top, low, place(cat, "translate(268 640) scale(1.16)"), place(zzz, "translate(846 642) rotate(4) scale(.94)"), place(pad, "translate(400 128) rotate(-9) scale(1.02)"), place(box, "translate(700 100) scale(1.08)"), place(k, "translate(1010 70) rotate(3)"), place(heart(C.pink), "translate(1476 288) rotate(-10) scale(1.05)"), place(heart(C.pink2), "translate(1588 322) rotate(8) scale(.78)")], 84, [36, 36]);
+  const top = bouncy("Lootera", 250, 640, 400, "pc"), low = bouncy(".shop", 960, 960, 400, "pp");
+  const s = sticker([top, low, place(cat, "translate(268 640) scale(1.16)"), place(zzz, "translate(846 642) rotate(4) scale(.94)"), place(pad, "translate(520 128) rotate(-9) scale(1.02)"), place(box, "translate(920 84) scale(1.08)"), place(heart(C.pink), "translate(1290 150) rotate(-10) scale(1.15)"), place(heart(C.pink2), "translate(1424 196) rotate(8) scale(.86)")], 84, [36, 36]);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="120 0 1880 1160" width="1880" height="1160"><defs>${DEFS}</defs>${bg ? `<rect x="120" width="1880" height="1160" fill="${bg}"/>` : ""}${s}</svg>`;
 }
 const icon = (): Shape[] => { const f = font().fat, w = path(f, "L", 40, 372, 500); return [letters(w, "pc"), place({ cut: `<path d="${HEAD}"/>`, art: `<g stroke="${C.pink2}" stroke-width="16"><path d="${HEAD}" fill="${C.pink}"/></g><g fill="none" stroke="${C.pink2}" stroke-width="17"><path d="M76 180Q100 212 134 196"/><path d="M186 194Q218 206 242 172"/></g>` }, "translate(186 178) scale(.98)")]; };
