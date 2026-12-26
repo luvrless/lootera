@@ -1,0 +1,25 @@
+name: Container image
+# Builds the image and checks that it starts. It has no access to any secrets and does not deploy.
+on:
+  push:
+    branches: [main, "feat/**"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build --platform linux/amd64 -t lootera:ci .
+      - name: Check native modules and start-up
+        run: |
+          docker run --rm lootera:ci node -e 'require("argon2").hash("x").then(()=>require("sharp")({create:{width:9,height:9,channels:3,background:"red"}}).png().toBuffer()).then(()=>console.log("ok"))'
+          docker run -d --name web -p 8080:8080 -e SITE_URL=https://lootera.shop -e SESSION_SECRET=ci-only-not-a-real-secret-0123456789abcdef lootera:ci
+          for i in $(seq 20); do code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/og/terms.png || true); [ "$code" = 200 ] && break; sleep 1; done
+          echo "share image: $code"; docker logs web | tail -20; test "$code" = 200
+      - name: Save image
+        run: docker save lootera:ci | gzip -1 > image.tar.gz && ls -lh image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: image, path: image.tar.gz, retention-days: 1, compression-level: 0 }
