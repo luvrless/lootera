@@ -1,4 +1,5 @@
-import { OrderList, ORDER_ROWS, Tabs, type OrderRow } from "@/components/order-list";
+import { Tabs } from "@/components/menu";
+import { OrderList, ORDER_ROWS, type OrderRow } from "@/components/order-list";
 import { Empty, PageHead } from "@/components/ui";
 import { q } from "@/server/db";
 import { requireSeller } from "@/server/session";

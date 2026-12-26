@@ -1,6 +1,6 @@
 import Link from "@/components/link";
 import { Find, Table } from "@/components/admin";
-import { Tabs } from "@/components/order-list";
+import { Tabs } from "@/components/menu";
 import { Empty, PageHead, Status } from "@/components/ui";
 import { dateTime, money } from "@/lib/format";
 import { q } from "@/server/db";

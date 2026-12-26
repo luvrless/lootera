@@ -3,7 +3,7 @@ import { listingAct } from "@/app/actions/admin";
 import { Find } from "@/components/admin";
 import { Form } from "@/components/form";
 import { Tile } from "@/components/glyph";
-import { Tabs } from "@/components/order-list";
+import { Tabs } from "@/components/menu";
 import { Empty, PageHead, Pill, Status } from "@/components/ui";
 import { money } from "@/lib/format";
 import { q } from "@/server/db";

@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { reportAct, reviewHide } from "@/app/actions/admin";
 import { Form } from "@/components/form";
-import { Tabs } from "@/components/order-list";
+import { Tabs } from "@/components/menu";
 import { Empty, PageHead, Status } from "@/components/ui";
 import { ago } from "@/lib/format";
 import { q } from "@/server/db";

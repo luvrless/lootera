@@ -1,7 +1,8 @@
 import Link from "@/components/link";
 import { emailPayments } from "@/app/actions/account";
 import { Form } from "@/components/form";
-import { OrderList, ORDER_ROWS, Tabs, type OrderRow } from "@/components/order-list";
+import { Tabs } from "@/components/menu";
+import { OrderList, ORDER_ROWS, type OrderRow } from "@/components/order-list";
 import { Empty, PageHead } from "@/components/ui";
 import { q } from "@/server/db";
 import { requireUser } from "@/server/session";
